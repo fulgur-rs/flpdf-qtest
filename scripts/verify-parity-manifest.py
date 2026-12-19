@@ -70,6 +70,65 @@ class Validation:
     errors: tuple[str, ...]
     counts: dict[str, int]
     total: int
+    # Rows a --superseded allowance excused from the passing-outcome check.
+    superseded: tuple[str, ...] = ()
+    superseded_tag: str | None = None
+
+
+SUPERSEDED_FIELDS = (
+    "id",
+    "suite",
+    "upstream_tag",
+    "baseline_outcome",
+    "target_outcome",
+)
+
+
+@dataclass(frozen=True)
+class Superseded:
+    """An allowance list written by supersede-candidates.py."""
+
+    tag: str
+    ids: frozenset[str]
+
+
+def load_superseded(path: Path) -> Superseded:
+    tags: set[str] = set()
+    ids: set[str] = set()
+    for lineno, raw in enumerate(
+        path.read_text(encoding="utf-8").splitlines(), 1
+    ):
+        if not raw:
+            raise ValueError(f"{path}:{lineno}: blank lines are not allowed")
+        try:
+            value = json.loads(
+                raw,
+                object_pairs_hook=_object_without_duplicate_keys,
+            )
+        except json.JSONDecodeError as exc:
+            raise ValueError(
+                f"{path}:{lineno}: invalid JSON: {exc.msg}"
+            ) from exc
+        except _DuplicateKeyError as exc:
+            raise ValueError(f"{path}:{lineno}: {exc}") from exc
+        if not isinstance(value, dict) or tuple(value) != SUPERSEDED_FIELDS:
+            raise ValueError(
+                f"{path}:{lineno}: fields must be "
+                f"{', '.join(SUPERSEDED_FIELDS)} in order"
+            )
+        if not all(type(value[field]) is str for field in SUPERSEDED_FIELDS):
+            raise ValueError(f"{path}:{lineno}: every field must be a string")
+        if value["id"] in ids:
+            raise ValueError(f"{path}:{lineno}: duplicate id {value['id']!r}")
+        ids.add(value["id"])
+        tags.add(value["upstream_tag"])
+    if len(tags) > 1:
+        raise ValueError(
+            f"{path}: mixes upstream tags {', '.join(sorted(tags))}"
+        )
+    if not tags:
+        raise ValueError(f"{path}: allowance list is empty")
+    return Superseded(tag=tags.pop(), ids=frozenset(ids))
 
 
 def load_manifest(path: Path) -> list[ManifestEntry]:
@@ -142,9 +201,18 @@ def _valid_replacement_ref(reference: str) -> bool:
 def validate_manifest(
     run: RunResults,
     entries: list[ManifestEntry | dict[str, object]],
+    superseded: Superseded | None = None,
 ) -> Validation:
     manifest = [_as_entry(entry) for entry in entries]
     errors: list[str] = []
+    excused: list[str] = []
+    allowed = superseded.ids if superseded is not None else frozenset()
+    if superseded is not None:
+        known = {entry.id for entry in manifest}
+        for unknown in sorted(allowed - known):
+            errors.append(
+                f"superseded allowance names unknown manifest id {unknown!r}"
+            )
     manifest_keys = [(entry.category, entry.ordinal) for entry in manifest]
     sorted_keys = sorted(manifest_keys)
     if manifest_keys != sorted_keys:
@@ -253,7 +321,13 @@ def validate_manifest(
                 f"{identity}: description drift: manifest "
                 f"{entry.description!r}, qtest {result.description!r}"
             )
-        if entry.state == "passing" and result.outcome is not Outcome.PASS:
+        if (
+            entry.state == "passing"
+            and result.outcome is not Outcome.PASS
+            and entry.id in allowed
+        ):
+            excused.append(entry.id)
+        elif entry.state == "passing" and result.outcome is not Outcome.PASS:
             errors.append(
                 f"{identity}: passing entry has stale outcome "
                 f"{result.outcome.value!r}"
@@ -271,6 +345,8 @@ def validate_manifest(
         errors=tuple(errors),
         counts=dict(Counter(entry.state for entry in manifest)),
         total=run.summary.total,
+        superseded=tuple(excused),
+        superseded_tag=superseded.tag if superseded is not None else None,
     )
 
 
@@ -296,6 +372,9 @@ def build_metrics(
     }
     for state in sorted(STATES):
         record[state] = validation.counts.get(state, 0)
+    if validation.superseded_tag is not None:
+        record["superseded_tag"] = validation.superseded_tag
+        record["superseded_failing"] = len(validation.superseded)
     return record
 
 
@@ -319,6 +398,20 @@ def render_summary(
     for state in sorted(STATES):
         lines.append(f"- {state}: **{validation.counts.get(state, 0)}**")
     lines.append("")
+
+    if validation.superseded_tag is not None:
+        lines.extend(
+            (
+                f"## Superseded by {validation.superseded_tag}",
+                "",
+                "- Passing rows failing under the upstream allowance: "
+                f"**{len(validation.superseded)}**",
+                "",
+            )
+        )
+        if validation.superseded and include_details:
+            lines.extend(f"- {identity}" for identity in validation.superseded)
+            lines.append("")
 
     if validation.errors and include_details:
         lines.extend(("## Validation errors", ""))
@@ -354,6 +447,15 @@ def main(argv: list[str] | None = None) -> int:
         help="write one JSONL time-series record for this run",
     )
     parser.add_argument(
+        "--superseded",
+        type=Path,
+        default=None,
+        help=(
+            "allowance JSONL from supersede-candidates.py: passing rows it "
+            "lists may fail without a validation error"
+        ),
+    )
+    parser.add_argument(
         "--commit",
         default="",
         help="flpdf SHA under test, recorded in --metrics",
@@ -370,11 +472,14 @@ def main(argv: list[str] | None = None) -> int:
         if not run.results:
             raise ResultError("no authoritative subtest results")
         entries = load_manifest(args.manifest)
+        superseded = (
+            load_superseded(args.superseded) if args.superseded else None
+        )
     except (ResultError, OSError, ValueError) as exc:
         print(f"verify-parity-manifest: {exc}", file=sys.stderr)
         return 1
 
-    validation = validate_manifest(run, entries)
+    validation = validate_manifest(run, entries, superseded)
     summary = render_summary(run, validation)
     sys.stdout.write(summary)
     if args.summary:

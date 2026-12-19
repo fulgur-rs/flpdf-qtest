@@ -102,6 +102,9 @@
 #                  parity ledger, which are this repository's data; an
 #                  external caller judges against its own baseline with
 #                  scripts/diff-survey.py instead. Defaults to "1".
+#   QTEST_SUPERSEDED  Optional path to a parity/superseded-<tag>.jsonl
+#                  allowance list, forwarded to verify-parity-manifest.py
+#                  as --superseded. See docs/upstream-migration.md.
 #
 # Outputs:
 #   harness.log         — full qtest-driver stdout+stderr captured by tee
@@ -578,6 +581,13 @@ parity_args=(
     "${manifest}"
     --summary "${parity_summary}"
 )
+# QTEST_SUPERSEDED names an allowance list (parity/superseded-<tag>.jsonl,
+# written by supersede-candidates.py). Passing rows it lists may fail without
+# a validation error while flpdf moves to that upstream release. Unset by
+# default, so the 11.9.0 ledger stays fully strict.
+if [[ -n "${QTEST_SUPERSEDED:-}" ]]; then
+    parity_args+=( --superseded "${QTEST_SUPERSEDED}" )
+fi
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     parity_args+=( --step-summary "${GITHUB_STEP_SUMMARY}" )
 fi
