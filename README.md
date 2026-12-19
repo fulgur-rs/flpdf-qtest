@@ -49,6 +49,8 @@ flpdf-qtest/
 ├── scripts/run.sh             # build + run qtest + verify allowlist
 ├── scripts/verify-allowlist.py
 ├── scripts/diff-survey.py     # judge a run against a caller's baseline
+├── scripts/oracle-survey.sh   # run the corpus against upstream qpdf binaries
+├── scripts/supersede-candidates.py  # rows a newer qpdf changed (see docs/upstream-migration.md)
 ├── action.yml                 # the reusable action (see below)
 ├── allowlist.txt              # tests required to pass (empty at Phase 1)
 ├── normalize/stderr-rules.sed # stderr prefix / wording normalization
