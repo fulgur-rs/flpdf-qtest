@@ -11,6 +11,7 @@ import importlib.util
 import io
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -173,6 +174,34 @@ class CandidatesTests(unittest.TestCase):
 
         self.assertEqual(rc, 0)
         self.assertEqual(json.loads(stdout.getvalue())["id"], "arg-parsing 1")
+
+    def test_cli_writes_no_allowance_when_nothing_changed(self) -> None:
+        log, xml = _paired_artifacts(_two_rows(Outcome.PASS, Outcome.PASS))
+        new_log, new_xml = _paired_artifacts(_two_rows(Outcome.PASS, Outcome.PASS))
+        manifest = _tmp(_manifest_text(_two_entries()))
+        output = Path(tempfile.mkdtemp()) / "superseded-v12.3.2.jsonl"
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            rc = supersede.main(
+                [
+                    str(log),
+                    str(xml),
+                    str(new_log),
+                    str(new_xml),
+                    str(manifest),
+                    "--tag",
+                    "v12.3.2",
+                    "--output",
+                    str(output),
+                ]
+            )
+
+        self.assertEqual(rc, 0)
+        self.assertFalse(output.exists())
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertIn("omit --superseded", stderr.getvalue())
 
     def test_cli_reports_unreadable_input_without_traceback(self) -> None:
         log, xml = _paired_artifacts(_two_rows(Outcome.PASS, Outcome.PASS))

@@ -33,6 +33,9 @@ python3 scripts/supersede-candidates.py \
 The release tarballs are the `qpdf-<ver>.tar.gz` assets on the qpdf GitHub
 releases page. A full oracle run takes under a minute.
 
+If no row changed, the script writes no file and says to run without
+`--superseded`; the verifier rejects an empty allowance on purpose.
+
 `verify-parity-manifest.py --superseded parity/superseded-<tag>.jsonl` (or
 `QTEST_SUPERSEDED=… scripts/run.sh`) then accepts a failure on a listed
 `passing` row and reports it under "Superseded by `<tag>`" instead of as a
