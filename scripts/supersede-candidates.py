@@ -110,7 +110,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"supersede-candidates: {note}", file=sys.stderr)
     if not rows:
         # An empty allowance is rejected by verify-parity-manifest.py, so write
-        # nothing and tell the caller to omit --superseded instead.
+        # nothing and tell the caller to omit --superseded instead. Remove an
+        # earlier allowance at --output so it cannot keep stale exemptions.
+        if args.output:
+            args.output.unlink(missing_ok=True)
         print(
             f"supersede-candidates: no rows changed upstream in {args.tag}; "
             "no allowance written, omit --superseded",

@@ -180,6 +180,7 @@ class CandidatesTests(unittest.TestCase):
         new_log, new_xml = _paired_artifacts(_two_rows(Outcome.PASS, Outcome.PASS))
         manifest = _tmp(_manifest_text(_two_entries()))
         output = Path(tempfile.mkdtemp()) / "superseded-v12.3.2.jsonl"
+        output.write_text("stale allowance\n", encoding="utf-8")
         stdout = io.StringIO()
         stderr = io.StringIO()
 
