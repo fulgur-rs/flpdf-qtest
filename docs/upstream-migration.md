@@ -57,7 +57,8 @@ are 13 in `linearization`, 2 in `output-redirection`, and one each in
 
 The baseline run of qpdf 11.9.0 has no failures (2812 passes and 3 expected
 failures out of 2815; the 4 rows not in the manifest are
-`c-api-key`, which the ledger does not track). The 82 and 99 counts above
+`c-api-key`, which the ledger did not track then; it now has four `passing`
+rows). The 82 and 99 counts above
 are therefore all real upstream changes, not harness artifacts. Example:
 `keep-files-open` fails under 12.3.2 because `--verbose` gained
 "checking for shared resources" lines and lost per-file "processing" lines.
