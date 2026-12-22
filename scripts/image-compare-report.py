@@ -20,7 +20,7 @@ Usage:
         [--summary <path>] [--step-summary <path>]
 
 Exit status: 0 when every judged image row passed and at least one call was
-judged, 1 otherwise.
+judged and no suite that calls compare_pdfs aborted, 1 otherwise.
 """
 
 from __future__ import annotations
@@ -60,7 +60,23 @@ def _split_calls(image):
     return calls
 
 
-def build_report(log_path: Path, xml_path: Path) -> tuple[str, bool]:
+_VENDOR = Path(__file__).resolve().parent.parent / "vendor"
+
+
+def suites_with_images(vendor: Path = _VENDOR) -> frozenset[str]:
+    """Suites whose .test file calls compare_pdfs, so they can emit image rows."""
+    return frozenset(
+        path.stem
+        for path in vendor.glob("*/*.test")
+        if "compare_pdfs" in path.read_text(encoding="utf-8", errors="replace")
+    )
+
+
+def build_report(
+    log_path: Path, xml_path: Path, image_suites: frozenset[str] | None = None
+) -> tuple[str, bool]:
+    if image_suites is None:
+        image_suites = suites_with_images()
     run = parse_run(log_path, xml_path)
     image = [r for r in run.results if r.description in IMAGE_DESCRIPTIONS]
     calls = _split_calls(image)
@@ -111,7 +127,19 @@ def build_report(log_path: Path, xml_path: Path) -> tuple[str, bool]:
         for c in unrenderable:
             lines.append(f"- `{c[0].id}` ({c[0].suite})")
         lines.append("")
-    ok = bool(judged) and not failed
+    aborted = [s for s in run.invalid_suites if s in image_suites]
+    if aborted:
+        lines.append("## Aborted suites with image comparisons")
+        lines.append("")
+        lines.append(
+            "These suites call compare_pdfs but aborted before their summary, "
+            "so their rows (image rows included) are missing from this report:"
+        )
+        lines.append("")
+        for suite in aborted:
+            lines.append(f"- `{suite}`")
+        lines.append("")
+    ok = bool(judged) and not failed and not aborted
     if not judged:
         lines.append(
             "No image comparison was judged: was QPDF_TEST_COMPARE_IMAGES=1 "

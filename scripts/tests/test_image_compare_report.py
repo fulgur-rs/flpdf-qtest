@@ -42,20 +42,22 @@ def _result(suite: str, ordinal: int, description: str, outcome: Outcome):
     )
 
 
-def _run(*results):
+def _run(*results, invalid_suites=()):
     summary = qtest_results.Summary(
         total=len(results), passes=0, failures=0,
         unexpected_passes=0, expected_failures=0,
     )
     return qtest_results.RunResults(
-        results=tuple(results), summary=summary, invalid_suites=()
+        results=tuple(results), summary=summary, invalid_suites=tuple(invalid_suites)
     )
 
 
 class ImageCompareReportTest(unittest.TestCase):
     def _report(self, run):
         with mock.patch.object(image_compare_report, "parse_run", return_value=run):
-            return image_compare_report.build_report(Path("log"), Path("xml"))
+            return image_compare_report.build_report(
+                Path("log"), Path("xml"), frozenset({"object-stream", "cp"})
+            )
 
     def test_all_image_rows_passing_is_ok(self) -> None:
         report, ok = self._report(
@@ -107,6 +109,38 @@ class ImageCompareReportTest(unittest.TestCase):
         self.assertIn("| cp | 1 | 0 | 1 |", report)
         self.assertIn("- `cp 1` (cp)", report)
 
+    def test_an_aborted_suite_fails_the_verdict(self) -> None:
+        report, ok = self._report(
+            _run(
+                _result("cp", 1, "get cached original file image", Outcome.PASS),
+                _result("cp", 2, "get cached new file image", Outcome.PASS),
+                _result("cp", 3, "compare images", Outcome.PASS),
+                invalid_suites=("object-stream", "completion"),
+            )
+        )
+        self.assertFalse(ok)
+        self.assertIn("## Aborted suites with image comparisons", report)
+        self.assertIn("- `object-stream`", report)
+        self.assertNotIn("completion", report)
+        self.assertIn("**Verdict: FAIL**", report)
+
+    def test_aborted_suite_without_image_calls_is_ignored(self) -> None:
+        report, ok = self._report(
+            _run(
+                _result("cp", 1, "get cached original file image", Outcome.PASS),
+                _result("cp", 2, "get cached new file image", Outcome.PASS),
+                _result("cp", 3, "compare images", Outcome.PASS),
+                invalid_suites=("completion",),
+            )
+        )
+        self.assertTrue(ok)
+
+    def test_vendored_image_suites_are_discovered(self) -> None:
+        suites = image_compare_report.suites_with_images()
+        self.assertIn("object-stream", suites)
+        self.assertIn("content-preservation", suites)
+        self.assertNotIn("completion", suites)
+
     def test_only_unrenderable_calls_fail(self) -> None:
         report, ok = self._report(
             _run(_result("cp", 1, "convert original file to image", Outcome.FAIL))
@@ -122,6 +156,8 @@ class ImageCompareReportTest(unittest.TestCase):
             step.write_text("earlier\n", encoding="utf-8")
             with mock.patch.object(
                 image_compare_report, "parse_run", return_value=run
+            ), mock.patch.object(
+                image_compare_report, "suites_with_images", return_value=frozenset()
             ), mock.patch("sys.stdout"):
                 status = image_compare_report.main(
                     ["log", "xml", "--summary", str(summary), "--step-summary", str(step)]
