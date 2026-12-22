@@ -296,6 +296,44 @@
 {"id":"collate 6","suite":"collate","category":"collate","ordinal":6,"description":"check output","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
 {"id":"collate 7","suite":"collate","category":"collate","ordinal":7,"description":"collate pages: three-files-2,3,4","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
 {"id":"collate 8","suite":"collate","category":"collate","ordinal":8,"description":"check output","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 1","suite":"compare","category":"compare","ordinal":1,"description":"byte-wise compare 0 and 0","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 2","suite":"compare","category":"compare","ordinal":2,"description":"compare 0 and 0","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 3","suite":"compare","category":"compare","ordinal":3,"description":"byte-wise compare 0 and 1","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 4","suite":"compare","category":"compare","ordinal":4,"description":"compare 0 and 1","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 5","suite":"compare","category":"compare","ordinal":5,"description":"byte-wise compare 0 and 2","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 6","suite":"compare","category":"compare","ordinal":6,"description":"compare 0 and 2","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 7","suite":"compare","category":"compare","ordinal":7,"description":"byte-wise compare 1 and 1","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 8","suite":"compare","category":"compare","ordinal":8,"description":"compare 1 and 1","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 9","suite":"compare","category":"compare","ordinal":9,"description":"byte-wise compare 1 and 2","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 10","suite":"compare","category":"compare","ordinal":10,"description":"compare 1 and 2","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 11","suite":"compare","category":"compare","ordinal":11,"description":"byte-wise compare 2 and 2","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 12","suite":"compare","category":"compare","ordinal":12,"description":"compare 2 and 2","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 13","suite":"compare","category":"compare","ordinal":13,"description":"diff-num-objects.pdf is different","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 14","suite":"compare","category":"compare","ordinal":14,"description":"diff-num-objects.pdf is different (why)","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 15","suite":"compare","category":"compare","ordinal":15,"description":"diff-non-stream.pdf is different","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 16","suite":"compare","category":"compare","ordinal":16,"description":"diff-non-stream.pdf is different (why)","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 17","suite":"compare","category":"compare","ordinal":17,"description":"diff-data-size.pdf is different","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 18","suite":"compare","category":"compare","ordinal":18,"description":"diff-data-size.pdf is different (why)","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 19","suite":"compare","category":"compare","ordinal":19,"description":"diff-data.pdf is different","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 20","suite":"compare","category":"compare","ordinal":20,"description":"diff-data.pdf is different (why)","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 21","suite":"compare","category":"compare","ordinal":21,"description":"diff-data-size-unc.pdf is different","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 22","suite":"compare","category":"compare","ordinal":22,"description":"diff-data-size-unc.pdf is different (why)","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 23","suite":"compare","category":"compare","ordinal":23,"description":"diff-data-unc.pdf is different","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 24","suite":"compare","category":"compare","ordinal":24,"description":"diff-data-unc.pdf is different (why)","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 25","suite":"compare","category":"compare","ordinal":25,"description":"diff-stream-dict.pdf is different","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 26","suite":"compare","category":"compare","ordinal":26,"description":"diff-stream-dict.pdf is different (why)","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 27","suite":"compare","category":"compare","ordinal":27,"description":"diff-object-type.pdf is different","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 28","suite":"compare","category":"compare","ordinal":28,"description":"diff-object-type.pdf is different (why)","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 29","suite":"compare","category":"compare","ordinal":29,"description":"diff-id.pdf is different","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 30","suite":"compare","category":"compare","ordinal":30,"description":"diff-id.pdf is different (why)","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 31","suite":"compare","category":"compare","ordinal":31,"description":"byte-wise compare encrypted files","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 32","suite":"compare","category":"compare","ordinal":32,"description":"compare encrypted files (same)","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 33","suite":"compare","category":"compare","ordinal":33,"description":"compare encrypted files (different)","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 34","suite":"compare","category":"compare","ordinal":34,"description":"with password (same)","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 35","suite":"compare","category":"compare","ordinal":35,"description":"with password (different)","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 36","suite":"compare","category":"compare","ordinal":36,"description":"compare object stream files (same)","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 37","suite":"compare","category":"compare","ordinal":37,"description":"files identical except /ID[1]","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"compare 38","suite":"compare","category":"compare","ordinal":38,"description":"/ID[0] = /ID[1]","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
 {"id":"compression-level 1","suite":"compression-level","category":"compression-level","ordinal":1,"description":"recompress with level","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
 {"id":"compression-level 2","suite":"compression-level","category":"compression-level","ordinal":2,"description":"check output","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
 {"id":"compression-level 3","suite":"compression-level","category":"compression-level","ordinal":3,"description":"recompress with level","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
@@ -2813,3 +2851,12 @@
 {"id":"xref-streams 3","suite":"xref-streams","category":"xref-streams","ordinal":3,"description":"show new xref stream","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
 {"id":"xref-streams 4","suite":"xref-streams","category":"xref-streams","ordinal":4,"description":"override xref stream - xref","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
 {"id":"xref-streams 5","suite":"xref-streams","category":"xref-streams","ordinal":5,"description":"override xref stream - object","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"zlib-flate 1","suite":"zf","category":"zlib-flate","ordinal":1,"description":"compress","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"zlib-flate 2","suite":"zf","category":"zlib-flate","ordinal":2,"description":"uncompress","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"zlib-flate 3","suite":"zf","category":"zlib-flate","ordinal":3,"description":"compress","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"zlib-flate 4","suite":"zf","category":"zlib-flate","ordinal":4,"description":"uncompress","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"zlib-flate 5","suite":"zf","category":"zlib-flate","ordinal":5,"description":"compress","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"zlib-flate 6","suite":"zf","category":"zlib-flate","ordinal":6,"description":"uncompress","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"zlib-flate 7","suite":"zf","category":"zlib-flate","ordinal":7,"description":"higher compression is smaller","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"zlib-flate 8","suite":"zf","category":"zlib-flate","ordinal":8,"description":"error","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
+{"id":"zlib-flate 9","suite":"zf","category":"zlib-flate","ordinal":9,"description":"corrupted input","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}

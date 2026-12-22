@@ -89,7 +89,9 @@
 #                  the script runs one release build selecting all fifteen
 #                  binaries there and always
 #                  uses those freshly-built binaries.
-#   QTEST_FULL     When "1", run every *.test in vendor/qpdf-qtest/.
+#   QTEST_FULL     When "1", run every *.test in vendor/qpdf-qtest/,
+#                  vendor/zlib-flate-qtest/, vendor/compare-for-test-qtest/,
+#                  and tests/qpdf/.
 #   QTEST_SURVEY_DIR
 #                  Directory the run's artifacts are written to.
 #                  Defaults to survey/latest under this repository. The
@@ -424,6 +426,25 @@ if [[ -d "${local_qtest_source}" ]]; then
         exit 2
     fi
 fi
+
+# qpdf's two test helper programs, zlib-flate and qpdf-test-compare, have
+# their own upstream qtest suites (zlib-flate/qtest, compare-for-test/qtest).
+# They are vendored pristine beside qpdf/qtest and overlaid into the same
+# datadir so the shims for those helpers are exercised against qpdf's own
+# expectations. compare.test chdirs into its compare/ fixture directory and
+# zf.test only creates and removes a.* scratch files, so neither collides with
+# the qpdf/qtest fixtures.
+for helper_qtest_source in \
+    "${repo_root}/vendor/zlib-flate-qtest" \
+    "${repo_root}/vendor/compare-for-test-qtest"; do
+    # A missing tree drops its rows, which the full-run parity check reports
+    # as missing manifest identities, so skipping it here cannot fail open.
+    [[ -d "${helper_qtest_source}" ]] || continue
+    if ! cp -a --reflink=auto "${helper_qtest_source}/." "${qtest_datadir}"; then
+        echo "run.sh: failed to overlay helper qtest suites from ${helper_qtest_source}" >&2
+        exit 2
+    fi
+done
 
 # --- prepare shim PATH -------------------------------------------------------
 #

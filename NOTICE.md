@@ -30,6 +30,13 @@ contains qpdf-specific `.test` driver files, Perl helpers
 (`qpdf_test_helpers.pm`), and a `qpdf/` subdirectory of input PDFs and expected
 output fixtures.
 
+### `vendor/zlib-flate-qtest/` and `vendor/compare-for-test-qtest/`
+
+Pristine copies of the `zlib-flate/qtest/` and `compare-for-test/qtest/`
+directories from the qpdf source tree: the `.test` files and fixtures for
+qpdf's `zlib-flate` and `qpdf-test-compare` helper programs. They are part of
+qpdf and carry the same copyright and license as `vendor/qpdf-qtest/`.
+
 qpdf is:
 
 > Copyright (c) 2005-2021 Jay Berkenbilt,

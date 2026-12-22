@@ -14,6 +14,8 @@ on:
   schedule:
     # Nightly regression sweep against flpdf main HEAD.
     - cron: "0 18 * * *"
+    # Weekly image-comparison sweep (the image-compare job below).
+    - cron: "0 20 * * 0"
 
 permissions:
   contents: read
@@ -24,6 +26,8 @@ concurrency:
 
 jobs:
   qtest:
+    # The weekly cron belongs to the image-compare job only.
+    if: ${{ github.event.schedule != '0 20 * * 0' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -97,12 +101,68 @@ jobs:
           survey-dir: survey/latest
           verify-ledger: "true"
 
+  # Optional, never a required check: re-run the survey with qpdf's
+  # compare_pdfs enabled (QPDF_TEST_COMPARE_IMAGES=1), which renders the input
+  # and flpdf's output with ghostscript and compares the TIFFs with tiffcmp.
+  # Rendering depends on the gs version, so this runs weekly and on demand
+  # only. The extra rows shift ordinals, so the run is judged by
+  # image-compare-report.py instead of the parity manifest.
+  image-compare:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 20 * * 0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      QPDF_TEST_COMPARE_IMAGES: "1"
+    steps:
+      - name: Checkout flpdf-qtest
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Checkout flpdf
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          repository: fulgur-rs/flpdf
+          ref: ${{ inputs.flpdf_ref || 'main' }}
+          path: flpdf
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+
+      - name: Install ghostscript and tiffcmp
+        run: sudo apt-get update && sudo apt-get install -y ghostscript libtiff-tools
+
+      - name: Cache cargo
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            flpdf/target
+          key: cargo-${{ runner.os }}-${{ inputs.flpdf_ref || 'main' }}-${{ hashFiles('flpdf/Cargo.lock') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-${{ inputs.flpdf_ref || 'main' }}-
+            cargo-${{ runner.os }}-
+
+      - name: Run qtest survey with image comparison
+        id: survey
+        uses: ./
+        with:
+          flpdf-dir: flpdf
+          survey-dir: survey/images
+          artifact-name: qtest-image-results
+
+      - name: Judge image rows
+        run: >-
+          python3 scripts/image-compare-report.py
+          survey/images/harness.log survey/images/qtest-results.xml
+          --summary survey/images/image-compare-summary.md
+          --step-summary "$GITHUB_STEP_SUMMARY"
+
   # Nightly only: append the run's metrics to the metrics-data history branch
   # and re-render the trend chart. Isolated from the qtest job so that job keeps
   # contents:read; this one needs contents:write to push. Best-effort.
   publish-metrics:
     needs: qtest
-    if: ${{ always() && github.event_name == 'schedule' }}
+    if: ${{ always() && github.event.schedule == '0 18 * * *' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
