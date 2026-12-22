@@ -34,6 +34,8 @@ flpdf-qtest/
 ├── vendor/
 │   ├── qtest/                 # qtest framework (Artistic 2.0)
 │   ├── qpdf-qtest/            # .test files + fixtures (Apache 2.0)
+│   ├── zlib-flate-qtest/      # zlib-flate helper suite, zf.test (Apache 2.0)
+│   ├── compare-for-test-qtest/ # qpdf-test-compare suite, compare.test (Apache 2.0)
 │   └── UPSTREAM_TAG           # which qpdf release vendor/ corresponds to
 ├── scripts/
 │   └── vendor-sync.sh         # re-vendor at a given qpdf tag
@@ -44,8 +46,8 @@ flpdf-qtest/
 ```
 flpdf-qtest/
 ├── shim/qpdf                  # PATH shim that delegates to flpdf-cli
-├── shim/fix-qdf               # PATH stub: fail-loud shadow for host helpers
-├── shim/zlib-flate            #   (see "PATH shadowing" below)
+├── shim/fix-qdf               # PATH shims for qpdf-side helpers, delegating
+├── shim/zlib-flate            #   to flpdf (see "PATH shadowing" below)
 ├── scripts/run.sh             # build + run qtest + verify allowlist
 ├── scripts/verify-allowlist.py
 ├── scripts/diff-survey.py     # judge a run against a caller's baseline
@@ -122,8 +124,9 @@ that paired artifact set.
 
 Useful env knobs:
 
-- `QTEST_FULL=1` — run every `*.test` in `vendor/qpdf-qtest/`; required for
-  every non-empty run and for parity validation.
+- `QTEST_FULL=1` — run every `*.test` in `vendor/qpdf-qtest/`,
+  `vendor/zlib-flate-qtest/`, `vendor/compare-for-test-qtest/`, and
+  `tests/qpdf/`; required for every non-empty run and for parity validation.
 - `FLPDF_DIR=/path/to/flpdf` — if any of `FLPDF_CLI_BIN`,
   `FLPDF_TEST_COMPARE_BIN`, `FLPDF_TEST_DRIVER_BIN`,
   `FLPDF_TEST_TOKENIZER_BIN`, `FLPDF_TEST_QPDFJOB_BIN`, or
@@ -292,7 +295,8 @@ git add vendor && git commit -m "vendor: sync qpdf vXX.Y.Z"
 ```
 
 The script downloads the qpdf source tarball for the requested tag, replaces
-the contents of `vendor/qtest/` and `vendor/qpdf-qtest/`, and records the tag
+the contents of `vendor/qtest/`, `vendor/qpdf-qtest/`,
+`vendor/zlib-flate-qtest/`, and `vendor/compare-for-test-qtest/`, and records the tag
 in `vendor/UPSTREAM_TAG`. Do not patch `vendor/` locally — absorb divergence
 via `shim/`, `normalize/`, or `allowlist.txt` instead.
 
@@ -313,7 +317,11 @@ Supported helpers delegate to Rust binaries: `test_driver`, `qpdfjob-ctest`,
 `test_pdf_doc_encoding`, `test_pdf_unicode`, `test_unicode_filenames`,
 `test_xref`, `test_parsedoffset`, and `test_large_file` route to
 `flpdf-qtest-tools`, and `test_renumber` routes there as well; `fix-qdf`
-routes to `flpdf`.
+and `zlib-flate` route to `flpdf`. The upstream suites for the two helper
+programs (`vendor/zlib-flate-qtest/zf.test` and
+`vendor/compare-for-test-qtest/compare.test`) run in the same survey, so the
+`zlib-flate` and `qpdf-test-compare` shims are checked against qpdf's own
+expectations.
 
 ## License
 

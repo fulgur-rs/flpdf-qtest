@@ -1,22 +1,32 @@
 #!/usr/bin/env bash
 #
-# shim/zlib-flate — shadow stub for the qpdf-side `zlib-flate` helper.
+# shim/zlib-flate — delegating adapter for qpdf's `zlib-flate` helper,
+# backed by `flpdf zlib-flate` (a port of qpdf's zlib-flate/zlib-flate.cc).
 #
-# Several `vendor/qpdf-qtest/*.test` files invoke `zlib-flate` directly
-# (zlib compress/decompress utility). flpdf does not provide it. Without
-# this shim, hosts where the qpdf apt package is installed (which ships
-# /usr/bin/zlib-flate) would silently route those invocations to the
-# real binary — producing spurious PASSes that do not reflect flpdf and
-# that disagree with CI.
+# qpdf-side CLI: `zlib-flate { -uncompress | -compress[=n] }`, raw zlib on
+#                stdin, result on stdout.
+# flpdf-side  : `flpdf zlib-flate <MODE>` with the same mode words and the
+#                same stdin/stdout contract, so arguments pass through as-is.
 #
-# This stub fails loudly so the surrounding subtest is recorded as a
-# real failure rather than a fake pass. See PR #8 for the related
-# fix-qdf incident.
+# Required env:
+#   FLPDF_CLI_BIN  — absolute path to the flpdf-cli binary to delegate to.
+#
+# Background: this shim used to be a fail-loud stub that kept the host's
+# /usr/bin/zlib-flate (shipped by the qpdf apt package) from producing
+# spurious PASSes. Now that flpdf ships an equivalent, it delegates, and
+# vendor/zlib-flate-qtest/zf.test checks the delegation against qpdf's own
+# expectations. Missing FLPDF_CLI_BIN still fails loudly rather than falling
+# back to a host binary.
 
-cat >&2 <<'EOF'
-flpdf-qtest: zlib-flate is not provided by flpdf (qpdf-side helper).
-flpdf-qtest: the harness deliberately shadows host /usr/bin/zlib-flate
-flpdf-qtest: to keep survey numbers honest. If you intentionally want
-flpdf-qtest: this helper for a test, you must explicitly provide one.
-EOF
-exit 127
+set -u
+
+if [[ -z "${FLPDF_CLI_BIN:-}" ]]; then
+    echo "shim/zlib-flate: FLPDF_CLI_BIN is not set" >&2
+    exit 127
+fi
+if [[ ! -x "${FLPDF_CLI_BIN}" ]]; then
+    echo "shim/zlib-flate: FLPDF_CLI_BIN=${FLPDF_CLI_BIN} is not executable" >&2
+    exit 127
+fi
+
+exec "${FLPDF_CLI_BIN}" zlib-flate "$@"

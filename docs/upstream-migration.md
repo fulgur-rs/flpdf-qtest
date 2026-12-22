@@ -63,6 +63,13 @@ are therefore all real upstream changes, not harness artifacts. Example:
 `keep-files-open` fails under 12.3.2 because `--verbose` gained
 "checking for shared resources" lines and lost per-file "processing" lines.
 
+The helper-program suites added on 2026-12-22 (`zlib-flate` 1-9 from
+`vendor/zlib-flate-qtest/zf.test` and `compare` 1-38 from
+`vendor/compare-for-test-qtest/compare.test`) pass unchanged against the
+qpdf 12.4.3 `zlib-flate` and `qpdf-test-compare` binaries, so they add no
+superseded rows. qpdf 12.x rewrote `zf.test` around zopfli; those new rows
+belong to the target-release ledger below.
+
 ## What this does not cover
 
 Rows that exist only in the newer corpus (new `.test` files and new

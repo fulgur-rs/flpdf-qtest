@@ -47,13 +47,20 @@ rm -f "${out_dir}/harness.log" "${out_dir}/qtest.log" \
 run_tmp="$(mktemp -d)"
 trap 'rm -rf "${run_tmp}"' EXIT
 
-# Same disposable datadir layout as run.sh: vendored corpus plus the local
-# suites, so the row identities line up with the parity manifest.
+# Same disposable datadir layout as run.sh: vendored corpus, the helper
+# suites for zlib-flate and qpdf-test-compare, and the local suites, so the
+# row identities line up with the parity manifest.
 datadir="${run_tmp}/qpdf-qtest"
 cp -a --reflink=auto "${repo_root}/vendor/qpdf-qtest" "${datadir}"
 if [[ -d "${repo_root}/tests/qpdf" ]]; then
     cp -a --reflink=auto "${repo_root}/tests/qpdf/." "${datadir}"
 fi
+for helper_qtest_source in "${repo_root}/vendor/zlib-flate-qtest" \
+    "${repo_root}/vendor/compare-for-test-qtest"; do
+    if [[ -d "${helper_qtest_source}" ]]; then
+        cp -a --reflink=auto "${helper_qtest_source}/." "${datadir}"
+    fi
+done
 
 # One bin directory holding every upstream executable the corpus may call.
 # Symlinks keep argv[0] (and so qpdf's whoami) equal to the tool name.
