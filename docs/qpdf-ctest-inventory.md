@@ -15,6 +15,12 @@ also records dependent output/check rows. The qtest source currently expands
 the encryption case table and the C-check case table through loops; those
 expansions are counted as individual invocations here.
 
+`c-api-key 1-4` (`test16`: Info key get/set/delete and an uncompressed
+static-ID write, `qpdf-ctest.c:349-386`) are not represented here: the Rust
+`qpdf-ctest` adapter runs that case directly, so those rows are `passing`.
+Before the adapter implemented `test16`, the suite stopped at its first
+`unlink "a.pdf" or die` and had no manifest rows.
+
 The authoritative qtest identity remains `<category> <ordinal>`. The
 manifest, not this prose, is the machine-readable ledger.
 
