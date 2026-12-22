@@ -579,7 +579,7 @@ class RunContractTest(unittest.TestCase):
         self.assertRegex(
             publish_metrics,
             r"(?m)^    if: \$\{\{ always\(\) && "
-            r"github\.event_name == 'schedule' \}\}$",
+            r"github\.event\.schedule == '0 18 \* \* \*' \}\}$",
         )
 
     def test_ci_keeps_its_job_shape_and_opts_into_the_ledger_gates(self) -> None:
@@ -588,13 +588,29 @@ class RunContractTest(unittest.TestCase):
         allowlist.txt and the parity ledger judging its runs."""
         self.assertRegex(
             self.workflow,
-            r'(?s)qtest:\s+runs-on: ubuntu-latest\s+timeout-minutes: 30',
+            r"(?s)qtest:\s+# The weekly cron belongs to the image-compare job only\.\s+"
+            r"if: \$\{\{ github\.event\.schedule != '0 20 \* \* 0' \}\}\s+"
+            r"runs-on: ubuntu-latest\s+timeout-minutes: 30",
         )
         self.assertRegex(
             self.workflow,
             r'(?s)- name: Run qtest survey\s+uses: \./\s+with:'
             r'.*?verify-ledger: "true"',
         )
+
+
+    def test_ci_runs_image_comparison_weekly_and_on_demand_only(self) -> None:
+        image_compare = self.workflow.split("  image-compare:", maxsplit=1)[1]
+        image_compare = image_compare.split("\n  publish-metrics:", maxsplit=1)[0]
+        self.assertIn('- cron: "0 20 * * 0"', self.workflow)
+        self.assertRegex(
+            image_compare,
+            r"(?m)^    if: \$\{\{ github\.event_name == 'workflow_dispatch' "
+            r"\|\| github\.event\.schedule == '0 20 \* \* 0' \}\}$",
+        )
+        self.assertIn('QPDF_TEST_COMPARE_IMAGES: "1"', image_compare)
+        self.assertNotIn("verify-ledger", image_compare)
+        self.assertIn("scripts/image-compare-report.py", image_compare)
 
 
 class ActionContractTest(unittest.TestCase):

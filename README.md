@@ -52,6 +52,7 @@ flpdf-qtest/
 ├── scripts/verify-allowlist.py
 ├── scripts/diff-survey.py     # judge a run against a caller's baseline
 ├── scripts/oracle-survey.sh   # run the corpus against upstream qpdf binaries
+├── scripts/image-compare-report.py  # judge a run with QPDF_TEST_COMPARE_IMAGES=1
 ├── scripts/supersede-candidates.py  # rows a newer qpdf changed (see docs/upstream-migration.md)
 ├── action.yml                 # the reusable action (see below)
 ├── allowlist.txt              # tests required to pass (empty at Phase 1)
@@ -124,6 +125,12 @@ that paired artifact set.
 
 Useful env knobs:
 
+- `QPDF_TEST_COMPARE_IMAGES=1` — also run qpdf's `compare_pdfs` image
+  checks, which render PDFs with `gs` and compare them with `tiffcmp` (both
+  must be on `PATH`). The extra rows shift ordinals, so such a run is judged
+  with `QTEST_VERIFY=0` and `scripts/image-compare-report.py` instead of the
+  parity manifest. CI runs it weekly and on demand in the optional
+  `image-compare` job.
 - `QTEST_FULL=1` — run every `*.test` in `vendor/qpdf-qtest/`,
   `vendor/zlib-flate-qtest/`, `vendor/compare-for-test-qtest/`, and
   `tests/qpdf/`; required for every non-empty run and for parity validation.
