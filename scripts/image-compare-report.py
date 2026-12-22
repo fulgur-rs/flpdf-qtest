@@ -80,7 +80,13 @@ def build_report(
     run = parse_run(log_path, xml_path)
     image = [r for r in run.results if r.description in IMAGE_DESCRIPTIONS]
     calls = _split_calls(image)
-    unrenderable = [c for c in calls if not c[0].passed and c[0].description in ORIGINAL_DESCRIPTIONS]
+    # Only a failed gs conversion of the original says nothing about flpdf;
+    # "get cached original file image" is a plain copy and stays judged.
+    unrenderable = [
+        c
+        for c in calls
+        if not c[0].passed and c[0].description == "convert original file to image"
+    ]
     judged = [c for c in calls if c not in unrenderable]
     failed = [r for c in judged for r in c if not r.passed]
     per_suite = Counter(c[0].suite for c in judged)

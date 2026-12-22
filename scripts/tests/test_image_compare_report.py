@@ -141,6 +141,18 @@ class ImageCompareReportTest(unittest.TestCase):
         self.assertIn("content-preservation", suites)
         self.assertNotIn("completion", suites)
 
+    def test_failed_cache_copy_of_the_original_stays_judged(self) -> None:
+        report, ok = self._report(
+            _run(
+                _result("cp", 1, "get cached original file image", Outcome.FAIL),
+                _result("cp", 2, "get cached new file image", Outcome.PASS),
+                _result("cp", 3, "compare images", Outcome.FAIL),
+            )
+        )
+        self.assertFalse(ok)
+        self.assertIn("- Judged calls: **1**, failed rows: **2**", report)
+        self.assertIn("(ghostscript cannot render the original input): **0**", report)
+
     def test_only_unrenderable_calls_fail(self) -> None:
         report, ok = self._report(
             _run(_result("cp", 1, "convert original file to image", Outcome.FAIL))
