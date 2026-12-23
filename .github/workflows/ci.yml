@@ -23,7 +23,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: qtest-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || github.ref }}
+  # Scheduled and manual runs get their own group so a push to main never
+  # cancels them, and they never cancel a push's qtest run.
+  group: qtest-${{ github.workflow }}-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.run_id || github.event_name == 'pull_request' && github.event.pull_request.head.ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
