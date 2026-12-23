@@ -588,8 +588,10 @@ class RunContractTest(unittest.TestCase):
         allowlist.txt and the parity ledger judging its runs."""
         self.assertRegex(
             self.workflow,
-            r"(?s)qtest:\s+# The weekly cron belongs to the image-compare job only\.\s+"
-            r"if: \$\{\{ github\.event\.schedule != '0 20 \* \* 0' \}\}\s+"
+            r"(?s)qtest:\s+# The weekly crons belong to the image-compare and "
+            r"large-file jobs only\.\s+"
+            r"if: \$\{\{ github\.event\.schedule != '0 20 \* \* 0' && "
+            r"github\.event\.schedule != '0 22 \* \* 3' \}\}\s+"
             r"runs-on: ubuntu-latest\s+timeout-minutes: 30",
         )
         self.assertRegex(
@@ -601,7 +603,7 @@ class RunContractTest(unittest.TestCase):
 
     def test_ci_runs_image_comparison_weekly_and_on_demand_only(self) -> None:
         image_compare = self.workflow.split("  image-compare:", maxsplit=1)[1]
-        image_compare = image_compare.split("\n  publish-metrics:", maxsplit=1)[0]
+        image_compare = image_compare.split("\n  large-file:", maxsplit=1)[0]
         self.assertIn('- cron: "0 20 * * 0"', self.workflow)
         self.assertRegex(
             image_compare,
@@ -611,6 +613,19 @@ class RunContractTest(unittest.TestCase):
         self.assertIn('QPDF_TEST_COMPARE_IMAGES: "1"', image_compare)
         self.assertNotIn("verify-ledger", image_compare)
         self.assertIn("scripts/image-compare-report.py", image_compare)
+
+    def test_ci_runs_real_large_files_weekly_and_on_demand_only(self) -> None:
+        large = self.workflow.split("\n  large-file:", maxsplit=1)[1]
+        large = large.split("\n  publish-metrics:", maxsplit=1)[0]
+        self.assertIn('- cron: "0 22 * * 3"', self.workflow)
+        self.assertRegex(
+            large,
+            r"(?m)^    if: \$\{\{ github\.event_name == 'workflow_dispatch' "
+            r"\|\| github\.event\.schedule == '0 22 \* \* 3' \}\}$",
+        )
+        self.assertIn("QPDF_LARGE_FILE_TEST_PATH=", large)
+        self.assertNotIn("verify-ledger", large)
+        self.assertIn("scripts/large-file-report.py", large)
 
 
 class ActionContractTest(unittest.TestCase):

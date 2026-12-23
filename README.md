@@ -262,6 +262,10 @@ When present, `replacement_ref` is exactly one typed reference:
 test or fixed ABI-only scope reference. The completed qpdf-ctest mapping is
 recorded in [`docs/qpdf-ctest-inventory.md`](docs/qpdf-ctest-inventory.md).
 
+The manifest covers only the vendored suites. How qpdf's other qtest suites
+(`libtests`, `examples`, `fuzz`) are handled is recorded in
+[`docs/qpdf-other-suites-ledger.md`](docs/qpdf-other-suites-ledger.md).
+
 ### Validate and update
 
 After a full run, validate the paired artifacts and ledger explicitly:
