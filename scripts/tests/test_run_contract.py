@@ -445,7 +445,7 @@ class RunContractTest(unittest.TestCase):
         self.assertNotIn(guard, empty_run)
         self.assertIn(guard, nonempty_run)
         self.assertLess(
-            nonempty_run.index('perl "${repo_root}/vendor/qtest/bin/qtest-driver"'),
+            nonempty_run.index('perl "${vendor_root}/qtest/bin/qtest-driver"'),
             nonempty_run.index(guard),
         )
         self.assertRegex(
@@ -492,11 +492,11 @@ class RunContractTest(unittest.TestCase):
 
     def test_driver_receives_only_the_isolated_qtest_datadir(self) -> None:
         self.assertIn(
-            'qtest_source="${repo_root}/vendor/qpdf-qtest"',
+            'qtest_source="${vendor_root}/qpdf-qtest"',
             self.script,
         )
         self.assertIn(
-            'qtest_datadir="${run_tmp}/qpdf-qtest"',
+            'qtest_datadir="${run_tmp}/qpdf/qtest"',
             self.script,
         )
         self.assertIn(

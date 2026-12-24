@@ -105,6 +105,123 @@ jobs:
           survey-dir: survey/latest
           verify-ledger: "true"
 
+  # Informational, never a required check: the same survey against the
+  # migration-target corpus (vendor-v12.4.3/), judged by its own ledger
+  # parity/qtest-12.4.3.jsonl. flpdf is byte-identical to the pinned qpdf
+  # release, not to 12.4.3, so this ledger records which rows still fail and
+  # why; a row that starts passing makes the ledger stale and this job red
+  # until the ledger is refreshed with scripts/target-ledger.py.
+  qtest-target:
+    if: ${{ github.event.schedule != '0 20 * * 0' && github.event.schedule != '0 22 * * 3' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - name: Checkout flpdf-qtest
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Resolve flpdf ref
+        id: flpdf_ref
+        env:
+          INPUT_REF: ${{ inputs.flpdf_ref }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          ref="${INPUT_REF:-}"
+          if [[ -z "${ref}" && "${EVENT_NAME}" == "pull_request" && -n "${HEAD_REF}" ]]; then
+            if git ls-remote --exit-code --heads \
+                https://github.com/fulgur-rs/flpdf.git "refs/heads/${HEAD_REF}" >/dev/null 2>&1; then
+              ref="${HEAD_REF}"
+            fi
+          fi
+          ref="${ref:-main}"
+          echo "ref=${ref}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout flpdf
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          repository: fulgur-rs/flpdf
+          ref: ${{ steps.flpdf_ref.outputs.ref }}
+          path: flpdf
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+
+      - name: Cache cargo
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            flpdf/target
+          key: cargo-${{ runner.os }}-${{ steps.flpdf_ref.outputs.ref }}-${{ hashFiles('flpdf/Cargo.lock') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-${{ steps.flpdf_ref.outputs.ref }}-
+            cargo-${{ runner.os }}-
+
+      - name: Run qtest survey (qpdf 12.4.3 corpus)
+        uses: ./
+        with:
+          flpdf-dir: flpdf
+          survey-dir: survey/v12.4.3
+          upstream: v12.4.3
+          verify-ledger: "true"
+          artifact-name: qtest-results-v12.4.3
+
+  # Checks the vendored migration-target corpus itself: run it against real
+  # qpdf 12.4.3, built from the release tarball. Every row should pass or be
+  # an upstream expected failure. Weekly and on demand, beside image-compare.
+  oracle-target:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 20 * * 0' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      QPDF_TARGET_VERSION: 12.4.3
+    steps:
+      - name: Checkout flpdf-qtest
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Restore qpdf build
+        id: qpdf-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/qpdf-build
+          key: qpdf-build-${{ runner.os }}-${{ env.QPDF_TARGET_VERSION }}-v1
+
+      - name: Build qpdf ${{ env.QPDF_TARGET_VERSION }}
+        if: steps.qpdf-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y libjpeg-turbo8-dev zlib1g-dev libssl-dev
+          v="${QPDF_TARGET_VERSION}"
+          url="https://github.com/qpdf/qpdf/releases/download/v${v}"
+          cd "${RUNNER_TEMP}"
+          curl -fsSL -o "qpdf-${v}.tar.gz" "${url}/qpdf-${v}.tar.gz"
+          curl -fsSL -o "qpdf-${v}.sha256" "${url}/qpdf-${v}.sha256"
+          expected="$(awk -v a="qpdf-${v}.tar.gz" '$2 == a { print $1; exit }' "qpdf-${v}.sha256")"
+          test -n "${expected}"
+          echo "${expected}  qpdf-${v}.tar.gz" | sha256sum -c -
+          tar xzf "qpdf-${v}.tar.gz"
+          cmake -S "qpdf-${v}" -B qpdf-build -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_LIBS=ON \
+            -DREQUIRE_CRYPTO_OPENSSL=ON -DBUILD_DOC=OFF
+          cmake --build qpdf-build --parallel
+
+      - name: Run the 12.4.3 corpus against qpdf 12.4.3
+        env:
+          QTEST_UPSTREAM: v${{ env.QPDF_TARGET_VERSION }}
+        run: |
+          scripts/oracle-survey.sh "${RUNNER_TEMP}/qpdf-build" survey/oracle
+          {
+            echo "## qpdf ${QPDF_TARGET_VERSION} on its own corpus"
+            echo
+            echo '```'
+            sed -n '/^TESTS COMPLETE/,$p' survey/oracle/harness.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          ! grep -E '\.\.\. FAILED$' survey/oracle/harness.log
+
   # Optional, never a required check: re-run the survey with qpdf's
   # compare_pdfs enabled (QPDF_TEST_COMPARE_IMAGES=1), which renders the input
   # and flpdf's output with ghostscript and compares the TIFFs with tiffcmp.

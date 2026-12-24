@@ -20,6 +20,10 @@
 #
 # The upstream binaries are put on qtest-driver's -bindirs directly, with no
 # shim and no stderr normalization: the point is to observe qpdf itself.
+#
+# QTEST_UPSTREAM=<tag> runs the migration-target corpus vendor-<tag>/ instead
+# of vendor/ (same convention as run.sh). Running it against the same
+# release's binaries checks that corpus: every row should pass.
 
 set -euo pipefail
 
@@ -32,6 +36,19 @@ repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 build_dir="$(cd "$1" && pwd)"
 mkdir -p "$2"
 out_dir="$(cd "$2" && pwd)"
+
+pinned_tag="$(tr -d '[:space:]' < "${repo_root}/vendor/UPSTREAM_TAG")"
+upstream_tag="${QTEST_UPSTREAM:-${pinned_tag}}"
+if [[ "${upstream_tag}" == "${pinned_tag}" ]]; then
+    vendor_root="${repo_root}/vendor"
+else
+    vendor_root="${repo_root}/vendor-${upstream_tag}"
+fi
+if [[ ! -f "${vendor_root}/UPSTREAM_TAG" ]] \
+    || [[ "$(tr -d '[:space:]' < "${vendor_root}/UPSTREAM_TAG")" != "${upstream_tag}" ]]; then
+    echo "oracle-survey.sh: ${vendor_root} does not hold the ${upstream_tag} corpus" >&2
+    exit 2
+fi
 
 for required in qpdf/qpdf qpdf/test_driver zlib-flate/zlib-flate \
     compare-for-test/qpdf-test-compare; do
@@ -50,13 +67,20 @@ trap 'rm -rf "${run_tmp}"' EXIT
 # Same disposable datadir layout as run.sh: vendored corpus, the helper
 # suites for zlib-flate and qpdf-test-compare, and the local suites, so the
 # row identities line up with the parity manifest.
-datadir="${run_tmp}/qpdf-qtest"
-cp -a --reflink=auto "${repo_root}/vendor/qpdf-qtest" "${datadir}"
+# Laid out as in the qpdf source tree (qpdf/qtest under a root that also
+# holds completions/), because completion.test reads ../../../completions
+# from qpdf/qtest/qpdf.
+datadir="${run_tmp}/qpdf/qtest"
+mkdir -p "${run_tmp}/qpdf"
+if [[ -d "${vendor_root}/completions" ]]; then
+    cp -a "${vendor_root}/completions" "${run_tmp}/completions"
+fi
+cp -a --reflink=auto "${vendor_root}/qpdf-qtest" "${datadir}"
 if [[ -d "${repo_root}/tests/qpdf" ]]; then
     cp -a --reflink=auto "${repo_root}/tests/qpdf/." "${datadir}"
 fi
-for helper_qtest_source in "${repo_root}/vendor/zlib-flate-qtest" \
-    "${repo_root}/vendor/compare-for-test-qtest"; do
+for helper_qtest_source in "${vendor_root}/zlib-flate-qtest" \
+    "${vendor_root}/compare-for-test-qtest"; do
     if [[ -d "${helper_qtest_source}" ]]; then
         cp -a --reflink=auto "${helper_qtest_source}/." "${datadir}"
     fi
@@ -77,13 +101,13 @@ mapfile -t stems < <(
         | sed 's/\.test$//' | sort -u
 )
 
-echo "==> qpdf build: ${build_dir}"
+echo "==> qpdf build: ${build_dir}, corpus: ${upstream_tag}"
 echo "==> Running qtest-driver on ${#stems[@]} suites"
 (
     cd "${out_dir}" &&
     PATH="${bindir}:${PATH}" \
     TESTS="${stems[*]}" \
-    perl "${repo_root}/vendor/qtest/bin/qtest-driver" \
+    perl "${vendor_root}/qtest/bin/qtest-driver" \
         -datadir "${datadir}" \
         -bindirs "${bindir}" \
         -stdout-tty=0

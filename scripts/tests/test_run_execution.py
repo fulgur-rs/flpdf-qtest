@@ -34,6 +34,9 @@ class RunExecutionTest(unittest.TestCase):
         (self.repo / "shim").mkdir()
         (self.repo / "vendor" / "qtest" / "bin").mkdir(parents=True)
         (self.repo / "vendor" / "qpdf-qtest").mkdir(parents=True)
+        (self.repo / "vendor" / "UPSTREAM_TAG").write_text(
+            "v11.9.0\n", encoding="utf-8"
+        )
         for name in (
             "run.sh",
             "verify-allowlist.py",
@@ -718,6 +721,132 @@ class RunExecutionTest(unittest.TestCase):
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertTrue((self.live / "qtest-summary.md").exists())
         self.assertTrue((self.live / "qtest-parity-summary.md").exists())
+
+    def _vendor_target(self, tag: str = "v12.4.3") -> Path:
+        """Vendor a migration-target corpus beside vendor/, the way
+        vendor-sync.sh --dest vendor-<tag> lays it out."""
+        root = self.repo / f"vendor-{tag}"
+        shutil.copytree(self.repo / "vendor", root)
+        (root / "UPSTREAM_TAG").write_text(f"{tag}\n", encoding="utf-8")
+        (root / "completions" / "bash").mkdir(parents=True)
+        (root / "completions" / "bash" / "qpdf").write_text(
+            "target completions\n", encoding="utf-8"
+        )
+        shutil.copy2(
+            self.repo / "parity" / "qtest-11.9.0.jsonl",
+            self.repo / "parity" / f"qtest-{tag[1:]}.jsonl",
+        )
+        return root
+
+    def test_target_corpus_runs_its_own_tree_and_ledger_only(self) -> None:
+        root = self._vendor_target()
+        (self.repo / "parity" / "qtest-11.9.0.jsonl").write_text(
+            "not json\n", encoding="utf-8"
+        )
+        (self.repo / "allowlist.txt").write_text(
+            "valid:not-in-the-run\n", encoding="utf-8"
+        )
+        driver = root / "qtest" / "bin" / "qtest-driver"
+        driver.write_text(
+            'open my $f, ">", "received-driver.txt" or die $!;\n'
+            'print {$f} "target\\n"; close $f;\n'
+            + driver.read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+
+        completed = self._run(
+            "valid-only",
+            full=True,
+            env_overrides={"QTEST_UPSTREAM": "v12.4.3"},
+        )
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(
+            (self.live / "received-driver.txt").read_text(encoding="utf-8"),
+            "target\n",
+        )
+        # The pinned allowlist does not judge a target run.
+        self.assertFalse((self.live / "qtest-summary.md").exists())
+        self.assertTrue((self.live / "qtest-parity-summary.md").exists())
+
+    def test_target_corpus_lays_out_completions_beside_qpdf_qtest(self) -> None:
+        self._vendor_target()
+        completed = self._run(
+            "valid-only",
+            full=True,
+            env_overrides={"QTEST_UPSTREAM": "v12.4.3", "QTEST_VERIFY": "0"},
+        )
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        datadir = Path(
+            (self.live / "received-datadir.txt").read_text(encoding="utf-8")
+        )
+        self.assertEqual(datadir.parts[-2:], ("qpdf", "qtest"))
+
+    def test_target_corpus_must_be_vendored(self) -> None:
+        completed = self._run(
+            "valid-only",
+            full=True,
+            env_overrides={"QTEST_UPSTREAM": "v12.4.3"},
+        )
+
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("does not hold the v12.4.3 corpus", completed.stderr)
+
+    def test_target_corpus_tag_must_match_its_tree(self) -> None:
+        root = self._vendor_target()
+        (root / "UPSTREAM_TAG").write_text("v12.3.2\n", encoding="utf-8")
+        completed = self._run(
+            "valid-only",
+            full=True,
+            env_overrides={"QTEST_UPSTREAM": "v12.4.3"},
+        )
+
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("does not hold the v12.4.3 corpus", completed.stderr)
+
+    def test_target_corpus_rejects_a_malformed_tag(self) -> None:
+        completed = self._run(
+            "valid-only",
+            full=True,
+            env_overrides={"QTEST_UPSTREAM": "../vendor"},
+        )
+
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("QTEST_UPSTREAM must look like", completed.stderr)
+
+    def test_target_corpus_requires_a_full_run(self) -> None:
+        self._vendor_target()
+        completed = self._run(
+            "valid-only", env_overrides={"QTEST_UPSTREAM": "v12.4.3"}
+        )
+
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("only run in full", completed.stderr)
+
+    def test_target_corpus_rejects_the_pinned_superseded_list(self) -> None:
+        self._vendor_target()
+        completed = self._run(
+            "valid-only",
+            full=True,
+            env_overrides={
+                "QTEST_UPSTREAM": "v12.4.3",
+                "QTEST_SUPERSEDED": str(self.repo / "parity" / "x.jsonl"),
+            },
+        )
+
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("QTEST_SUPERSEDED applies to", completed.stderr)
+
+    def test_pinned_tag_named_explicitly_runs_the_pinned_corpus(self) -> None:
+        completed = self._run(
+            "valid-only",
+            full=True,
+            env_overrides={"QTEST_UPSTREAM": "v11.9.0"},
+        )
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertTrue((self.live / "qtest-summary.md").exists())
 
     def test_verify_disabled_still_fails_on_a_missing_results_xml(self) -> None:
         """Skipping the data gates must not turn the runner into a step that

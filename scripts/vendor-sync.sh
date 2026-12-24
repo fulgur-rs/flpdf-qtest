@@ -3,7 +3,13 @@
 # vendor-sync.sh — re-vendor the qpdf qtest tree at a specified upstream tag.
 #
 # Usage:
-#   scripts/vendor-sync.sh <qpdf-tag>     # e.g. v11.9.0
+#   scripts/vendor-sync.sh <qpdf-tag>                  # e.g. v11.9.0
+#   scripts/vendor-sync.sh <qpdf-tag> --dest <dir>     # e.g. v12.4.3 --dest vendor-v12.4.3
+#
+# <dir> (relative to the repository root, default `vendor`) receives the four
+# trees and UPSTREAM_TAG. `vendor/` is the corpus the parity ledger is pinned
+# to; a migration target is vendored beside it (see docs/upstream-migration.md)
+# so both corpora can be surveyed from one checkout.
 #
 # Effects (idempotent):
 #   - Downloads qpdf source tarball for <qpdf-tag> from github.com/qpdf/qpdf
@@ -11,6 +17,8 @@
 #   - Replaces vendor/qpdf-qtest/ with the upstream qpdf/qtest/ subtree
 #   - Replaces vendor/zlib-flate-qtest/ and vendor/compare-for-test-qtest/
 #     with the upstream zlib-flate/qtest/ and compare-for-test/qtest/ subtrees
+#   - Replaces vendor/completions/ with the upstream completions/ tree, which
+#     qpdf 12.4's completion.test compares against
 #   - Records the tag in vendor/UPSTREAM_TAG
 #
 # vendor/qtest/      contains the qtest framework (Artistic 2.0)
@@ -23,20 +31,49 @@
 
 set -euo pipefail
 
-if [[ $# -ne 1 ]]; then
-    echo "usage: $(basename "$0") <qpdf-tag>" >&2
+usage() {
+    echo "usage: $(basename "$0") <qpdf-tag> [--dest <dir>]" >&2
     echo "example: $(basename "$0") v11.9.0" >&2
+    echo "example: $(basename "$0") v12.4.3 --dest vendor-v12.4.3" >&2
     exit 2
-fi
+}
 
+[[ $# -ge 1 ]] || usage
 tag="$1"
+shift
+dest_rel="vendor"
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --dest)
+            [[ $# -ge 2 ]] || usage
+            dest_rel="$2"
+            shift 2
+            ;;
+        *) usage ;;
+    esac
+done
+case "${dest_rel}" in
+    ""|/*|*..*)
+        echo "error: --dest must be a relative path inside the repository" >&2
+        exit 2
+        ;;
+esac
+
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+dest_root="${repo_root}/${dest_rel}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-tarball_url="https://github.com/qpdf/qpdf/archive/refs/tags/${tag}.tar.gz"
-echo "==> Fetching ${tarball_url}"
-curl -fL --retry 3 -o "${work}/qpdf.tar.gz" "${tarball_url}"
+# The release asset first: it is what oracle-survey.sh users build from, and
+# some proxies refuse the archive/codeload endpoint. The tag archive is the
+# fallback for tags without a release tarball.
+release_url="https://github.com/qpdf/qpdf/releases/download/${tag}/qpdf-${tag#v}.tar.gz"
+archive_url="https://github.com/qpdf/qpdf/archive/refs/tags/${tag}.tar.gz"
+echo "==> Fetching ${release_url}"
+if ! curl -fL --retry 3 -o "${work}/qpdf.tar.gz" "${release_url}"; then
+    echo "==> Falling back to ${archive_url}"
+    curl -fL --retry 3 -o "${work}/qpdf.tar.gz" "${archive_url}"
+fi
 
 echo "==> Extracting"
 tar -xzf "${work}/qpdf.tar.gz" -C "${work}"
@@ -48,10 +85,11 @@ if [[ -z "${src_root}" || ! -d "${src_root}/qtest" || ! -d "${src_root}/qpdf/qte
     exit 1
 fi
 
-dst_qtest="${repo_root}/vendor/qtest"
-dst_qpdf_qtest="${repo_root}/vendor/qpdf-qtest"
-dst_zf_qtest="${repo_root}/vendor/zlib-flate-qtest"
-dst_compare_qtest="${repo_root}/vendor/compare-for-test-qtest"
+mkdir -p "${dest_root}"
+dst_qtest="${dest_root}/qtest"
+dst_qpdf_qtest="${dest_root}/qpdf-qtest"
+dst_zf_qtest="${dest_root}/zlib-flate-qtest"
+dst_compare_qtest="${dest_root}/compare-for-test-qtest"
 
 echo "==> Refreshing ${dst_qtest}"
 rm -rf "${dst_qtest}"
@@ -66,8 +104,18 @@ rm -rf "${dst_zf_qtest}" "${dst_compare_qtest}"
 cp -a "${src_root}/zlib-flate/qtest" "${dst_zf_qtest}"
 cp -a "${src_root}/compare-for-test/qtest" "${dst_compare_qtest}"
 
+# qpdf 12.4 checks the generated shell completions against the top-level
+# completions/ tree (completion.test reads ../../../completions from
+# qpdf/qtest/qpdf). Older releases ship the tree too but do not read it.
+dst_completions="${dest_root}/completions"
+rm -rf "${dst_completions}"
+if [[ -d "${src_root}/completions" ]]; then
+    echo "==> Refreshing ${dst_completions}"
+    cp -a "${src_root}/completions" "${dst_completions}"
+fi
+
 echo "==> Recording upstream tag"
-printf '%s\n' "${tag}" > "${repo_root}/vendor/UPSTREAM_TAG"
+printf '%s\n' "${tag}" > "${dest_root}/UPSTREAM_TAG"
 
 echo "==> Done. Summary:"
 {

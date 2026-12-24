@@ -31,7 +31,9 @@ FIELDS = (
 STRING_FIELDS = ("id", "suite", "category", "description", "state")
 NULLABLE_STRING_FIELDS = ("rationale", "owner", "bead", "replacement_ref")
 
-_BEAD_RE = re.compile(r"^flpdf-[a-z0-9]+(?:\.[0-9]+)*$")
+# A tracker key: a beads id (flpdf-25kg.3) or, since the tracker moved to
+# Plane, a Plane work item key (FLPDF-61).
+_BEAD_RE = re.compile(r"^(?:flpdf-[a-z0-9]+(?:\.[0-9]+)*|FLPDF-[1-9][0-9]*)$")
 _RUST_TEST_RE = re.compile(r"^rust-test:[^:\s]+:[^:\s]+:[^:\s]+$")
 _SCOPE_RE = re.compile(r"^scope:[^#\s]+#[^#\s]+$")
 

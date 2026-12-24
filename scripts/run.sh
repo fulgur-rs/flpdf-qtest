@@ -107,6 +107,14 @@
 #   QTEST_SUPERSEDED  Optional path to a parity/superseded-<tag>.jsonl
 #                  allowance list, forwarded to verify-parity-manifest.py
 #                  as --superseded. See docs/upstream-migration.md.
+#   QTEST_UPSTREAM Which vendored qpdf corpus to run. Unset, or the tag in
+#                  vendor/UPSTREAM_TAG, runs vendor/ and judges it against
+#                  allowlist.txt and parity/qtest-<ver>.jsonl. Any other tag
+#                  (e.g. v12.4.3, the migration target) runs vendor-<tag>/
+#                  and judges it against parity/qtest-<ver>.jsonl only:
+#                  allowlist.txt names rows of the pinned corpus. A target
+#                  corpus requires QTEST_FULL=1 and rejects QTEST_SUPERSEDED,
+#                  which only describes the pinned ledger.
 #
 # Outputs:
 #   harness.log         — full qtest-driver stdout+stderr captured by tee
@@ -140,7 +148,6 @@ qtest_xml="${live_dir}/qtest-results.xml"
 qtest_junit="${live_dir}/TEST-qtest.xml"
 summary="${live_dir}/qtest-summary.md"
 metrics="${live_dir}/qtest-metrics.jsonl"
-manifest="${repo_root}/parity/qtest-11.9.0.jsonl"
 parity_summary="${live_dir}/qtest-parity-summary.md"
 parity_metrics="${live_dir}/qtest-parity-metrics.jsonl"
 rm -f \
@@ -152,6 +159,42 @@ rm -f \
     "${metrics}" \
     "${parity_summary}" \
     "${parity_metrics}"
+
+# --- select the vendored corpus ----------------------------------------------
+#
+# vendor/ is the corpus the parity ledger is pinned to; a migration target is
+# vendored beside it as vendor-<tag>/. Both carry their own qtest driver, so a
+# run never mixes one release's driver with another's .test files.
+pinned_tag="$(tr -d '[:space:]' < "${repo_root}/vendor/UPSTREAM_TAG")"
+upstream_tag="${QTEST_UPSTREAM:-${pinned_tag}}"
+if [[ ! "${upstream_tag}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "run.sh: QTEST_UPSTREAM must look like v12.4.3, got '${upstream_tag}'" >&2
+    exit 2
+fi
+if [[ "${upstream_tag}" == "${pinned_tag}" ]]; then
+    vendor_root="${repo_root}/vendor"
+    upstream_is_pinned=1
+else
+    vendor_root="${repo_root}/vendor-${upstream_tag}"
+    upstream_is_pinned=0
+fi
+if [[ ! -f "${vendor_root}/UPSTREAM_TAG" ]] \
+    || [[ "$(tr -d '[:space:]' < "${vendor_root}/UPSTREAM_TAG")" != "${upstream_tag}" ]]; then
+    echo "run.sh: ${vendor_root} does not hold the ${upstream_tag} corpus" >&2
+    echo "run.sh: vendor it with scripts/vendor-sync.sh ${upstream_tag} --dest vendor-${upstream_tag}" >&2
+    exit 2
+fi
+if [[ ${upstream_is_pinned} -eq 0 ]]; then
+    if [[ "${QTEST_FULL:-0}" != "1" ]]; then
+        echo "run.sh: the ${upstream_tag} corpus is only run in full (QTEST_FULL=1)" >&2
+        exit 2
+    fi
+    if [[ -n "${QTEST_SUPERSEDED:-}" ]]; then
+        echo "run.sh: QTEST_SUPERSEDED applies to the ${pinned_tag} ledger, not ${upstream_tag}" >&2
+        exit 2
+    fi
+fi
+manifest="${repo_root}/parity/qtest-${upstream_tag#v}.jsonl"
 
 # --- locate flpdf-cli and flpdf-test-compare ---------------------------------
 #
@@ -406,8 +449,15 @@ if ! run_tmp="$(mktemp -d)"; then
 fi
 trap 'rm -rf "${run_tmp}"' EXIT
 
-qtest_source="${repo_root}/vendor/qpdf-qtest"
-qtest_datadir="${run_tmp}/qpdf-qtest"
+qtest_source="${vendor_root}/qpdf-qtest"
+# Laid out as in the qpdf source tree (qpdf/qtest under a root that also
+# holds completions/), because completion.test reads ../../../completions
+# from qpdf/qtest/qpdf.
+qtest_datadir="${run_tmp}/qpdf/qtest"
+mkdir -p "${run_tmp}/qpdf"
+if [[ -d "${vendor_root}/completions" ]]; then
+    cp -a "${vendor_root}/completions" "${run_tmp}/completions"
+fi
 if ! cp -a --reflink=auto "${qtest_source}" "${qtest_datadir}"; then
     echo \
         "run.sh: failed to create isolated qtest datadir from ${qtest_source} (copy/reflink failed; check available space)" \
@@ -435,8 +485,8 @@ fi
 # zf.test only creates and removes a.* scratch files, so neither collides with
 # the qpdf/qtest fixtures.
 for helper_qtest_source in \
-    "${repo_root}/vendor/zlib-flate-qtest" \
-    "${repo_root}/vendor/compare-for-test-qtest"; do
+    "${vendor_root}/zlib-flate-qtest" \
+    "${vendor_root}/compare-for-test-qtest"; do
     # A missing tree drops its rows, which the full-run parity check reports
     # as missing manifest identities, so skipping it here cannot fail open.
     [[ -d "${helper_qtest_source}" ]] || continue
@@ -501,7 +551,7 @@ if [[ ${#stems[@]} -eq 0 ]]; then
     echo "==> Allowlist is empty."
     {
         echo "qtest-driver dry run (allowlist empty)"
-        perl "${repo_root}/vendor/qtest/bin/qtest-driver" --version
+        perl "${vendor_root}/qtest/bin/qtest-driver" --version
     } | tee -a "${log}"
 else
     if [[ "${QTEST_FULL:-0}" != "1" ]]; then
@@ -518,7 +568,7 @@ else
     (
         cd "${live_dir}" &&
         TESTS="${stems[*]}" \
-        perl "${repo_root}/vendor/qtest/bin/qtest-driver" \
+        perl "${vendor_root}/qtest/bin/qtest-driver" \
             -datadir "${qtest_datadir}" \
             -bindirs "${shim_bin}" \
             -stdout-tty=0
@@ -553,7 +603,7 @@ if [[ ${#stems[@]} -eq 0 ]]; then
 # qtest-summary
 
 - Allowlist is empty — no subtests required to pass.
-- Harness bring-up verified: qtest-driver $(perl "${repo_root}/vendor/qtest/bin/qtest-driver" --version | head -n1).
+- Harness bring-up verified: qtest-driver $(perl "${vendor_root}/qtest/bin/qtest-driver" --version | head -n1).
 
 **Verdict: OK (empty allowlist)**
 EOF
@@ -591,7 +641,11 @@ verify_args+=(
     --timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 )
 
-python3 "${repo_root}/scripts/verify-allowlist.py" "${verify_args[@]}"
+# allowlist.txt names rows of the pinned corpus; a migration-target run is
+# judged by its own parity ledger alone.
+if [[ ${upstream_is_pinned} -eq 1 ]]; then
+    python3 "${repo_root}/scripts/verify-allowlist.py" "${verify_args[@]}"
+fi
 
 # The allowlist is intentionally a small acceptance subset. Only a full qtest
 # survey can be compared to the complete parity ledger, and this runs after
