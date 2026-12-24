@@ -105,12 +105,12 @@ rejects `QTEST_SUPERSEDED`. Both trees carry their own qtest driver, and the
 run's datadir is laid out as `qpdf/qtest` under a root holding
 `completions/`, as in the qpdf source tree.
 
-On the 12.4.3 corpus, bound-checks 5 and 6 make flpdf reserve about 6 GiB
-(qpdf 12.4.3 rejects the input before allocating). On a GitHub runner that
-kills the runner, and the job shows as cancelled. The `qtest-target` jobs
-therefore pass `memory-limit-mb: "4096"` (`QTEST_MEMORY_LIMIT_MB`), which
-turns the allocation into an ordinary failed row; the survey counts are the
-same with and without the cap.
+Before flpdf ported qpdf 12.4.3's bound on hint-table shared object counts,
+bound-checks 5 and 6 made it reserve about 6 GiB on this corpus, and on a
+GitHub runner that killed the runner (the job showed as cancelled). The
+`qtest-target` jobs keep passing `memory-limit-mb: "4096"`
+(`QTEST_MEMORY_LIMIT_MB`) so that a future allocation of that size turns into
+an ordinary failed row instead.
 
 `target-ledger.py` keeps the triage already in the ledger: a non-passing row
 with the same id and description keeps its state, rationale, owner and bead.
@@ -149,5 +149,8 @@ the 11.9.0 row with the same description but not the 12.4.3 one. Two rows
 are crashes rather than wording: `bound-checks 5` and `6` abort on a 6 GiB
 allocation where 12.4.3 rejects the hint table (11.9.0 also dies, with
 `std::bad_alloc`), and `qpdf-json 113` panics with "RefCell already
-borrowed" (qpdf fixed the same case as #1814). The zopfli rows (`zopfli`,
+borrowed" (qpdf fixed the same case as #1814). All three now pass, and
+bound-checks 3 with them: the same bound replaces its bit-stream overflow
+with 12.4.3's message. That makes the 11.9.0 bound-checks 3 row, which
+upstream 12.4.3 also fails, `failing` in `parity/qtest-11.9.0.jsonl`. The zopfli rows (`zopfli`,
 `zf 10-11`) wait on whether zopfli falls under CLAUDE.md's DEFLATE exception.
