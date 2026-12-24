@@ -134,6 +134,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--owner", default="flpdf")
     parser.add_argument(
+        "--allow-dropped-rows",
+        action="store_true",
+        help="write even if rows of the current ledger are missing from the run",
+    )
+    parser.add_argument(
         "--default-bead",
         required=True,
         help="tracker key for unclassified failing rows",
@@ -153,9 +158,26 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
+    previous = _load(args.output)
+    if not run.results:
+        print("target-ledger.py: the run has no results", file=sys.stderr)
+        return 2
+    # An empty or partial survey would silently drop the triage of every row
+    # it did not run, and with it the baseline that catches missing tests.
+    run_ids = {result.id for result in run.results}
+    dropped = [row["id"] for row in previous if row["id"] not in run_ids]
+    if dropped and not args.allow_dropped_rows:
+        print(
+            f"target-ledger.py: the run lacks {len(dropped)} row(s) of "
+            f"{args.output} (first: {dropped[0]}); rerun the full corpus, or "
+            "pass --allow-dropped-rows if removing them is intended",
+            file=sys.stderr,
+        )
+        return 2
+
     rows = build(
         run,
-        previous=_load(args.output),
+        previous=previous,
         pinned=_load(args.pinned_ledger),
         tag=args.tag,
         owner=args.owner,

@@ -221,6 +221,60 @@ class MainTest(unittest.TestCase):
 
         self.assertEqual(refreshed, rows)
 
+    def _argv(self, tmp: str, results, *extra: str) -> tuple[list[str], Path]:
+        log, xml = _paired_artifacts(results)
+        output = Path(tmp) / "qtest-12.4.3.jsonl"
+        pinned = Path(tmp) / "qtest-11.9.0.jsonl"
+        pinned.write_text(_manifest_text([_entry()]), encoding="utf-8")
+        argv = [
+            str(log),
+            str(xml),
+            "--tag",
+            "v12.4.3",
+            "--pinned-ledger",
+            str(pinned),
+            "--output",
+            str(output),
+            "--default-bead",
+            "FLPDF-61",
+            *extra,
+        ]
+        return argv, output
+
+    def test_a_partial_run_does_not_drop_ledger_rows(self) -> None:
+        full = [
+            _result("arg-parsing", 1, "required argument", Outcome.PASS),
+            _result("global", 1, "new row", Outcome.FAIL),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            argv, output = self._argv(tmp, full)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(target_ledger.main(argv), 0)
+            before = output.read_text(encoding="utf-8")
+
+            argv, _ = self._argv(tmp, full[:1])
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                self.assertEqual(target_ledger.main(argv), 2)
+            self.assertIn("lacks 1 row(s)", stderr.getvalue())
+            self.assertEqual(output.read_text(encoding="utf-8"), before)
+
+            argv, _ = self._argv(tmp, full[:1], "--allow-dropped-rows")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(target_ledger.main(argv), 0)
+            self.assertEqual(
+                len(output.read_text(encoding="utf-8").splitlines()), 1
+            )
+
+    def test_an_empty_run_is_an_error(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            argv, output = self._argv(tmp, [], "--allow-dropped-rows")
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                self.assertEqual(target_ledger.main(argv), 2)
+            self.assertIn("no results", stderr.getvalue())
+            self.assertFalse(output.exists())
+
     def test_an_unreadable_run_is_an_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             missing = Path(tmp) / "missing"
