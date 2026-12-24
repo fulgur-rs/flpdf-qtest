@@ -487,7 +487,16 @@ class RunContractTest(unittest.TestCase):
         )
         self.assertRegex(
             self.script,
-            r'\(\s*cd "\$\{live_dir\}" &&[^)]*qtest-driver',
+            r'\(\s*(?:if [^)]*?\bfi\s+)?cd "\$\{live_dir\}" &&[^)]*qtest-driver',
+        )
+
+    def test_memory_limit_applies_inside_the_driver_subshell(self) -> None:
+        """ulimit -v in the subshell caps qtest-driver and every binary it
+        starts, but not the cargo build that ran before it."""
+        self.assertRegex(
+            self.script,
+            r'\(\s*if \[\[ -n "\$\{memory_limit_kb\}" \]\]; then\s*'
+            r'ulimit -v "\$\{memory_limit_kb\}"\s*fi\s+cd "\$\{live_dir\}"',
         )
 
     def test_driver_receives_only_the_isolated_qtest_datadir(self) -> None:

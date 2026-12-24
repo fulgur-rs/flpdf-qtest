@@ -105,6 +105,13 @@ rejects `QTEST_SUPERSEDED`. Both trees carry their own qtest driver, and the
 run's datadir is laid out as `qpdf/qtest` under a root holding
 `completions/`, as in the qpdf source tree.
 
+On the 12.4.3 corpus, bound-checks 5 and 6 make flpdf reserve about 6 GiB
+(qpdf 12.4.3 rejects the input before allocating). On a GitHub runner that
+kills the runner, and the job shows as cancelled. The `qtest-target` jobs
+therefore pass `memory-limit-mb: "4096"` (`QTEST_MEMORY_LIMIT_MB`), which
+turns the allocation into an ordinary failed row; the survey counts are the
+same with and without the cap.
+
 `target-ledger.py` keeps the triage already in the ledger: a non-passing row
 with the same id and description keeps its state, rationale, owner and bead.
 A row that now passes becomes `passing`. A new non-passing row inherits a

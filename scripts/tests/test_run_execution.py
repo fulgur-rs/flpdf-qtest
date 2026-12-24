@@ -848,6 +848,57 @@ class RunExecutionTest(unittest.TestCase):
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertTrue((self.live / "qtest-summary.md").exists())
 
+    def _record_ulimit(self) -> None:
+        driver = self.repo / "vendor" / "qtest" / "bin" / "qtest-driver"
+        driver.write_text(
+            'my $v = `sh -c "ulimit -v"`;\n'
+            'open my $f, ">", "received-ulimit.txt" or die $!;\n'
+            'print {$f} $v; close $f;\n'
+            + driver.read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+
+    def test_memory_limit_caps_the_driver_and_its_children(self) -> None:
+        self._record_ulimit()
+        completed = self._run(
+            "valid-only",
+            full=True,
+            env_overrides={"QTEST_MEMORY_LIMIT_MB": "4096"},
+        )
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(
+            (self.live / "received-ulimit.txt").read_text(encoding="utf-8"),
+            f"{4096 * 1024}\n",
+        )
+
+    def test_memory_limit_defaults_to_no_cap(self) -> None:
+        self._record_ulimit()
+        completed = self._run(
+            "valid-only", full=True, env_overrides={"QTEST_MEMORY_LIMIT_MB": ""}
+        )
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(
+            (self.live / "received-ulimit.txt").read_text(encoding="utf-8"),
+            "unlimited\n",
+        )
+
+    def test_memory_limit_rejects_a_non_integer(self) -> None:
+        for value in ("4G", "0", "-1", "12.5"):
+            with self.subTest(value=value):
+                completed = self._run(
+                    "valid-only",
+                    full=True,
+                    env_overrides={"QTEST_MEMORY_LIMIT_MB": value},
+                )
+
+                self.assertEqual(completed.returncode, 2)
+                self.assertIn(
+                    "QTEST_MEMORY_LIMIT_MB must be a positive integer",
+                    completed.stderr,
+                )
+
     def test_verify_disabled_still_fails_on_a_missing_results_xml(self) -> None:
         """Skipping the data gates must not turn the runner into a step that
         always succeeds."""

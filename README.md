@@ -139,6 +139,10 @@ Useful env knobs:
   `vendor-v12.4.3/` and judge it against `parity/qtest-12.4.3.jsonl` only.
   Requires `QTEST_FULL=1`. See
   [`docs/upstream-migration.md`](./docs/upstream-migration.md).
+- `QTEST_MEMORY_LIMIT_MB=4096` — cap the virtual memory of every process
+  the corpus starts (`ulimit -v`), so a fixture that makes a binary reserve
+  gigabytes fails its row instead of exhausting the machine. The action's
+  `memory-limit-mb` input sets it; unset means no cap.
 - `QTEST_FULL=1` — run every `*.test` in `vendor/qpdf-qtest/`,
   `vendor/zlib-flate-qtest/`, `vendor/compare-for-test-qtest/`, and
   `tests/qpdf/`; required for every non-empty run and for parity validation.

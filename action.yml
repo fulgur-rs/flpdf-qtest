@@ -47,6 +47,13 @@ inputs:
       vendor-<tag>/. See docs/upstream-migration.md.
     required: false
     default: ""
+  memory-limit-mb:
+    description: >-
+      Optional cap, in MiB, on the virtual memory of each process the qtest
+      corpus starts. A fixture that makes a binary reserve gigabytes then
+      fails its row instead of getting the runner killed. Empty means no cap.
+    required: false
+    default: ""
   survey-dir:
     description: >-
       Directory the run's artifacts are written to. Defaults to a directory
@@ -136,6 +143,7 @@ runs:
         QTEST_SURVEY_DIR: ${{ steps.paths.outputs.survey-dir }}
         QTEST_VERIFY: ${{ inputs.verify-ledger == 'true' && '1' || '0' }}
         QTEST_UPSTREAM: ${{ inputs.upstream }}
+        QTEST_MEMORY_LIMIT_MB: ${{ inputs.memory-limit-mb }}
       run: |
         set -euo pipefail
 

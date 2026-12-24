@@ -115,6 +115,13 @@
 #                  allowlist.txt names rows of the pinned corpus. A target
 #                  corpus requires QTEST_FULL=1 and rejects QTEST_SUPERSEDED,
 #                  which only describes the pinned ledger.
+#   QTEST_MEMORY_LIMIT_MB
+#                  Optional cap, in MiB, on the virtual memory of every
+#                  process qtest-driver starts (ulimit -v). A fixture that
+#                  makes a binary reserve gigabytes then fails that row
+#                  instead of exhausting the machine; on a GitHub runner an
+#                  out-of-memory kill takes the runner down with the job.
+#                  Unset or empty means no cap.
 #
 # Outputs:
 #   harness.log         — full qtest-driver stdout+stderr captured by tee
@@ -543,6 +550,15 @@ fi
 
 # --- run qtest-driver --------------------------------------------------------
 
+memory_limit_kb=""
+if [[ -n "${QTEST_MEMORY_LIMIT_MB:-}" ]]; then
+    if [[ ! "${QTEST_MEMORY_LIMIT_MB}" =~ ^[1-9][0-9]*$ ]]; then
+        echo "run.sh: QTEST_MEMORY_LIMIT_MB must be a positive integer, got '${QTEST_MEMORY_LIMIT_MB}'" >&2
+        exit 2
+    fi
+    memory_limit_kb=$(( QTEST_MEMORY_LIMIT_MB * 1024 ))
+fi
+
 : > "${log}"
 
 if [[ ${#stems[@]} -eq 0 ]]; then
@@ -566,6 +582,9 @@ else
     # cwd once at startup, and -datadir / -bindirs are absolute, so nothing
     # else in the invocation is cwd-relative.
     (
+        if [[ -n "${memory_limit_kb}" ]]; then
+            ulimit -v "${memory_limit_kb}"
+        fi
         cd "${live_dir}" &&
         TESTS="${stems[*]}" \
         perl "${vendor_root}/qtest/bin/qtest-driver" \
