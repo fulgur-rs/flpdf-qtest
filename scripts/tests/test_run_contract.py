@@ -445,7 +445,7 @@ class RunContractTest(unittest.TestCase):
         self.assertNotIn(guard, empty_run)
         self.assertIn(guard, nonempty_run)
         self.assertLess(
-            nonempty_run.index('perl "${repo_root}/vendor/qtest/bin/qtest-driver"'),
+            nonempty_run.index('perl "${vendor_root}/qtest/bin/qtest-driver"'),
             nonempty_run.index(guard),
         )
         self.assertRegex(
@@ -487,16 +487,25 @@ class RunContractTest(unittest.TestCase):
         )
         self.assertRegex(
             self.script,
-            r'\(\s*cd "\$\{live_dir\}" &&[^)]*qtest-driver',
+            r'\(\s*(?:if [^)]*?\bfi\s+)?cd "\$\{live_dir\}" &&[^)]*qtest-driver',
+        )
+
+    def test_memory_limit_applies_inside_the_driver_subshell(self) -> None:
+        """ulimit -v in the subshell caps qtest-driver and every binary it
+        starts, but not the cargo build that ran before it."""
+        self.assertRegex(
+            self.script,
+            r'\(\s*if \[\[ -n "\$\{memory_limit_kb\}" \]\]; then\s*'
+            r'ulimit -v "\$\{memory_limit_kb\}"\s*fi\s+cd "\$\{live_dir\}"',
         )
 
     def test_driver_receives_only_the_isolated_qtest_datadir(self) -> None:
         self.assertIn(
-            'qtest_source="${repo_root}/vendor/qpdf-qtest"',
+            'qtest_source="${vendor_root}/qpdf-qtest"',
             self.script,
         )
         self.assertIn(
-            'qtest_datadir="${run_tmp}/qpdf-qtest"',
+            'qtest_datadir="${run_tmp}/qpdf/qtest"',
             self.script,
         )
         self.assertIn(

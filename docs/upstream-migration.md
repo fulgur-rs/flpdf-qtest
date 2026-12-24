@@ -70,9 +70,84 @@ qpdf 12.4.3 `zlib-flate` and `qpdf-test-compare` binaries, so they add no
 superseded rows. qpdf 12.x rewrote `zf.test` around zopfli; those new rows
 belong to the target-release ledger below.
 
-## What this does not cover
+## The target corpus and its ledger
 
 Rows that exist only in the newer corpus (new `.test` files and new
-`runtest` calls) are not in the 11.9.0 ledger at all. They belong to a second,
-informational ledger vendored from the target release, which is the next step
-of the migration.
+`runtest` calls) are not in the 11.9.0 ledger at all. The target release is
+therefore vendored whole beside the pinned one, with its own ledger:
+
+| Corpus | Tree | Ledger | Judged in CI |
+|---|---|---|---|
+| pinned (v11.9.0) | `vendor/` | `parity/qtest-11.9.0.jsonl` + `allowlist.txt` | `qtest` job, blocking |
+| target (v12.4.3) | `vendor-v12.4.3/` | `parity/qtest-12.4.3.jsonl` | `qtest-target` job, informational |
+
+```bash
+# Vendor (or refresh) the target corpus. completions/ comes along: qpdf
+# 12.4's completion.test reads ../../../completions.
+scripts/vendor-sync.sh v12.4.3 --dest vendor-v12.4.3
+
+# Check the corpus itself against real qpdf 12.4.3 (CI: oracle-target job).
+QTEST_UPSTREAM=v12.4.3 scripts/oracle-survey.sh build-12.4.3 /tmp/oracle/target
+
+# Survey flpdf against it, then refresh the ledger from that run.
+QTEST_UPSTREAM=v12.4.3 QTEST_VERIFY=0 QTEST_FULL=1 \
+  QTEST_SURVEY_DIR=/tmp/survey/v12.4.3 scripts/run.sh
+python3 scripts/target-ledger.py \
+  /tmp/survey/v12.4.3/{harness.log,qtest-results.xml} --tag v12.4.3 \
+  --pinned-ledger parity/qtest-11.9.0.jsonl \
+  --output parity/qtest-12.4.3.jsonl --default-bead FLPDF-61
+```
+
+`QTEST_UPSTREAM` selects the corpus for `run.sh`, `oracle-survey.sh` and the
+action's `upstream` input; unset means `vendor/`. A target run requires
+`QTEST_FULL=1`, is not judged by `allowlist.txt` (it names 11.9.0 rows), and
+rejects `QTEST_SUPERSEDED`. Both trees carry their own qtest driver, and the
+run's datadir is laid out as `qpdf/qtest` under a root holding
+`completions/`, as in the qpdf source tree.
+
+On the 12.4.3 corpus, bound-checks 5 and 6 make flpdf reserve about 6 GiB
+(qpdf 12.4.3 rejects the input before allocating). On a GitHub runner that
+kills the runner, and the job shows as cancelled. The `qtest-target` jobs
+therefore pass `memory-limit-mb: "4096"` (`QTEST_MEMORY_LIMIT_MB`), which
+turns the allocation into an ordinary failed row; the survey counts are the
+same with and without the cap.
+
+`target-ledger.py` keeps the triage already in the ledger: a non-passing row
+with the same id and description keeps its state, rationale, owner and bead.
+A row that now passes becomes `passing`. A new non-passing row inherits a
+`represented`, `excluded` or `applicable` decision from the pinned ledger when
+its suite and description match one (the C ABI rows), and is otherwise
+`failing` with an "unclassified" rationale under `--default-bead`. Failing
+rows name a Plane work item (`FLPDF-<n>`) in the `bead` field; the verifier
+accepts those keys beside the older beads ids.
+
+### First survey (2026-12-24, flpdf v0.11.0 / d4d0bb4)
+
+qpdf 12.4.3 on its own corpus: 3016 passes and 4 expected failures of 3021.
+The one failure, `completion 3`, drives an interactive bash through a pty and
+failed only in the sandbox the survey ran in; the `oracle-target` job checks
+it on a GitHub runner.
+
+flpdf on the 12.4.3 corpus: **2772 passing of 3019** (the 11.9.0 corpus:
+2813 of 2862). The 247 other rows:
+
+| Phase | Plane | Rows | Upstream changed the row | Row added after 11.9.0 | Fixture or command changed |
+|---|---|---:|---:|---:|---:|
+| 2a parser and xref recovery | FLPDF-61 | 53 | 38 | 15 | 0 |
+| 2b object model and page tree | FLPDF-62 | 27 | 24 | 3 | 0 |
+| 2c writer, linearization, deterministic ID | FLPDF-63 | 41 | 18 | 16 | 7 |
+| 2d JSON | FLPDF-64 | 7 | 0 | 1 | 6 |
+| 2e document helpers | FLPDF-65 | 12 | 3 | 5 | 4 |
+| 2f CLI options and job | FLPDF-66 | 52 | 7 | 40 | 5 |
+| test helper programs | FLPDF-67 | 5 | | | |
+| C ABI rows carried from 11.9.0 (`represented` 33, `excluded` 13) | | 46 | | | |
+| upstream expected failures (`applicable`) | | 4 | | | |
+
+"Upstream changed the row" means the matching 11.9.0 row is in
+`superseded-v12.4.3.jsonl`; "fixture or command changed" means flpdf passes
+the 11.9.0 row with the same description but not the 12.4.3 one. Two rows
+are crashes rather than wording: `bound-checks 5` and `6` abort on a 6 GiB
+allocation where 12.4.3 rejects the hint table (11.9.0 also dies, with
+`std::bad_alloc`), and `qpdf-json 113` panics with "RefCell already
+borrowed" (qpdf fixed the same case as #1814). The zopfli rows (`zopfli`,
+`zf 10-11`) wait on whether zopfli falls under CLAUDE.md's DEFLATE exception.

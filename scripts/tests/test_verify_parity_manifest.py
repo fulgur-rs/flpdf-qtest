@@ -300,6 +300,29 @@ class StateContractTest(unittest.TestCase):
 
         self.assertEqual(self._validate(entry).errors, ())
 
+    def test_accepts_a_plane_work_item_key_as_bead(self) -> None:
+        entry = _entry(
+            state="failing",
+            rationale="output differs",
+            owner="flpdf",
+            bead="FLPDF-61",
+        )
+
+        self.assertEqual(self._validate(entry).errors, ())
+
+    def test_rejects_malformed_plane_keys(self) -> None:
+        for bead in ("FLPDF-", "FLPDF-0", "FLPDF-01", "flpdf-61x.", "WEB-61"):
+            with self.subTest(bead=bead):
+                entry = _entry(
+                    state="failing",
+                    rationale="output differs",
+                    owner="flpdf",
+                    bead=bead,
+                )
+                self.assertTrue(
+                    any("invalid bead" in e for e in self._validate(entry).errors)
+                )
+
     def test_accepts_blocked_entry_with_owned_rationale(self) -> None:
         entry = _entry(
             state="blocked",

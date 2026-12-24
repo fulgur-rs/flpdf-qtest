@@ -36,7 +36,10 @@ flpdf-qtest/
 │   ├── qpdf-qtest/            # .test files + fixtures (Apache 2.0)
 │   ├── zlib-flate-qtest/      # zlib-flate helper suite, zf.test (Apache 2.0)
 │   ├── compare-for-test-qtest/ # qpdf-test-compare suite, compare.test (Apache 2.0)
+│   ├── completions/           # qpdf's shell completions (read by 12.4's completion.test)
 │   └── UPSTREAM_TAG           # which qpdf release vendor/ corresponds to
+├── vendor-v12.4.3/            # the migration-target corpus, same layout
+│                              #   (QTEST_UPSTREAM=v12.4.3; docs/upstream-migration.md)
 ├── scripts/
 │   └── vendor-sync.sh         # re-vendor at a given qpdf tag
 ├── LICENSE.md                 # our own work: MIT OR Apache-2.0
@@ -54,6 +57,7 @@ flpdf-qtest/
 ├── scripts/oracle-survey.sh   # run the corpus against upstream qpdf binaries
 ├── scripts/image-compare-report.py  # judge a run with QPDF_TEST_COMPARE_IMAGES=1
 ├── scripts/supersede-candidates.py  # rows a newer qpdf changed (see docs/upstream-migration.md)
+├── scripts/target-ledger.py   # (re)write the migration-target ledger from a run
 ├── action.yml                 # the reusable action (see below)
 ├── allowlist.txt              # tests required to pass (empty at Phase 1)
 ├── normalize/stderr-rules.sed # stderr prefix / wording normalization
@@ -131,6 +135,14 @@ Useful env knobs:
   with `QTEST_VERIFY=0` and `scripts/image-compare-report.py` instead of the
   parity manifest. CI runs it weekly and on demand in the optional
   `image-compare` job.
+- `QTEST_UPSTREAM=v12.4.3` — run the migration-target corpus in
+  `vendor-v12.4.3/` and judge it against `parity/qtest-12.4.3.jsonl` only.
+  Requires `QTEST_FULL=1`. See
+  [`docs/upstream-migration.md`](./docs/upstream-migration.md).
+- `QTEST_MEMORY_LIMIT_MB=4096` — cap the virtual memory of every process
+  the corpus starts (`ulimit -v`), so a fixture that makes a binary reserve
+  gigabytes fails its row instead of exhausting the machine. The action's
+  `memory-limit-mb` input sets it; unset means no cap.
 - `QTEST_FULL=1` — run every `*.test` in `vendor/qpdf-qtest/`,
   `vendor/zlib-flate-qtest/`, `vendor/compare-for-test-qtest/`, and
   `tests/qpdf/`; required for every non-empty run and for parity validation.

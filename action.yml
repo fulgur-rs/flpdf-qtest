@@ -34,11 +34,26 @@ inputs:
     default: none
   verify-ledger:
     description: >-
-      Also judge the run against allowlist.txt and parity/qtest-11.9.0.jsonl.
-      Those are this repository's own data, so this is only meaningful when
-      the action is used locally with `uses: ./`.
+      Also judge the run against this repository's parity ledger for the
+      corpus that ran (parity/qtest-<ver>.jsonl), plus allowlist.txt for the
+      pinned corpus. Those are this repository's own data, so this is only
+      meaningful when the action is used locally with `uses: ./`.
     required: false
     default: "false"
+  upstream:
+    description: >-
+      Which vendored qpdf corpus to run: empty for the pinned one in vendor/
+      (vendor/UPSTREAM_TAG), or a migration-target tag such as v12.4.3 for
+      vendor-<tag>/. See docs/upstream-migration.md.
+    required: false
+    default: ""
+  memory-limit-mb:
+    description: >-
+      Optional cap, in MiB, on the virtual memory of each process the qtest
+      corpus starts. A fixture that makes a binary reserve gigabytes then
+      fails its row instead of getting the runner killed. Empty means no cap.
+    required: false
+    default: ""
   survey-dir:
     description: >-
       Directory the run's artifacts are written to. Defaults to a directory
@@ -127,6 +142,8 @@ runs:
         QTEST_FULL: "1"
         QTEST_SURVEY_DIR: ${{ steps.paths.outputs.survey-dir }}
         QTEST_VERIFY: ${{ inputs.verify-ledger == 'true' && '1' || '0' }}
+        QTEST_UPSTREAM: ${{ inputs.upstream }}
+        QTEST_MEMORY_LIMIT_MB: ${{ inputs.memory-limit-mb }}
       run: |
         set -euo pipefail
 
