@@ -2134,7 +2134,7 @@
 {"id":"merge-dictionary 1","suite":"merge-dictionary","category":"merge-dictionary","ordinal":1,"description":"merge dictionary","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
 {"id":"merge-dictionary 2","suite":"merge-dictionary","category":"merge-dictionary","ordinal":2,"description":"unique resource name","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
 {"id":"merge-dictionary 3","suite":"merge-dictionary","category":"merge-dictionary","ordinal":3,"description":"check output","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
-{"id":"misc 1","suite":"misc","category":"misc","ordinal":1,"description":"pipeline","state":"failing","rationale":"test helper programs: the flpdf port of this test program lacks what the 12.4.3 corpus calls","owner":"flpdf","bead":"FLPDF-67","replacement_ref":null}
+{"id":"misc 1","suite":"misc","category":"misc","ordinal":1,"description":"pipeline","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
 {"id":"multiple-indirection 1","suite":"multiple-indirection","category":"multiple-indirection","ordinal":1,"description":"unreferenced indirect scalar","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
 {"id":"multiple-indirection 2","suite":"multiple-indirection","category":"multiple-indirection","ordinal":2,"description":"check output","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
 {"id":"mutability 1","suite":"mutability","category":"mutability","ordinal":1,"description":"no normalization","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
