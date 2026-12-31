@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#
+# shim/test_completion — route qpdf's pty completion harness name to the
+# flpdf test_completion binary, the Rust port of qpdf/test_completion.cc.
+
+set -u
+
+if [[ -z "${FLPDF_TEST_COMPLETION_BIN:-}" ]]; then
+    echo "shim/test_completion: FLPDF_TEST_COMPLETION_BIN is not set" >&2
+    exit 127
+fi
+
+if [[ ! -x "${FLPDF_TEST_COMPLETION_BIN}" ]]; then
+    echo "shim/test_completion: FLPDF_TEST_COMPLETION_BIN=${FLPDF_TEST_COMPLETION_BIN} is not executable" >&2
+    exit 127
+fi
+
+exec -a test_completion "${FLPDF_TEST_COMPLETION_BIN}" "$@"

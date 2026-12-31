@@ -103,6 +103,7 @@ class RunContractTest(unittest.TestCase):
             ("FLPDF_TEST_FROM_SCRATCH_BIN", "pdf_from_scratch"),
             ("FLPDF_TEST_MANY_NULLS_BIN", "test_many_nulls"),
             ("FLPDF_TEST_RENUMBER_BIN", "test_renumber"),
+            ("FLPDF_TEST_COMPLETION_BIN", "test_completion"),
         ):
             self.assertIn(f'if [[ -z "${{{variable}:-}}" ]]', self.script)
             self.assertIn(
@@ -684,7 +685,7 @@ class ActionContractTest(unittest.TestCase):
         )
 
     def test_survey_delegates_the_build_through_flpdf_dir(self) -> None:
-        """run.sh owns the fifteen --bin targets. Naming them here too would
+        """run.sh owns the sixteen --bin targets. Naming them here too would
         leave two lists to keep in step."""
         self.assertIn("FLPDF_DIR", self._step("Run qtest survey")["env"])
         for step in self.steps:

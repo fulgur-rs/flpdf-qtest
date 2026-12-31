@@ -84,7 +84,7 @@ XML from different runs: doing so is rejected as an inconsistent result set.
 ## Running locally
 
 ```bash
-# Build all fifteen binaries the harness needs. Select them by binary name so an
+# Build all sixteen binaries the harness needs. Select them by binary name so an
 # flpdf-side crate reorganization does not invalidate these instructions.
 cd /path/to/flpdf
 cargo build --release --features qpdf-zlib-compat \
@@ -94,7 +94,7 @@ cargo build --release --features qpdf-zlib-compat \
   --bin flpdf-test-pdf-doc-encoding --bin flpdf-test-pdf-unicode \
   --bin flpdf-test-unicode-filenames --bin test_xref --bin test_parsedoffset \
   --bin flpdf-test-large-file --bin pdf_from_scratch --bin test_many_nulls \
-  --bin test_renumber
+  --bin test_renumber --bin test_completion
 
 # Then drive qtest.
 cd /path/to/flpdf-qtest
@@ -113,6 +113,7 @@ FLPDF_TEST_LARGE_FILE_BIN=/path/to/flpdf/target/release/flpdf-test-large-file \
 FLPDF_TEST_FROM_SCRATCH_BIN=/path/to/flpdf/target/release/pdf_from_scratch \
 FLPDF_TEST_MANY_NULLS_BIN=/path/to/flpdf/target/release/test_many_nulls \
 FLPDF_TEST_RENUMBER_BIN=/path/to/flpdf/target/release/test_renumber \
+FLPDF_TEST_COMPLETION_BIN=/path/to/flpdf/target/release/test_completion \
 QTEST_FULL=1 \
   ./scripts/run.sh
 ```
@@ -153,8 +154,9 @@ Useful env knobs:
   `FLPDF_TEST_PDF_DOC_ENCODING_BIN`, `FLPDF_TEST_PDF_UNICODE_BIN`,
   `FLPDF_TEST_UNICODE_FILENAMES_BIN`, `FLPDF_TEST_XREF_BIN`,
   `FLPDF_TEST_PARSED_OFFSET_BIN`, `FLPDF_TEST_LARGE_FILE_BIN`,
-  `FLPDF_TEST_FROM_SCRATCH_BIN`, `FLPDF_TEST_MANY_NULLS_BIN`, or
-  `FLPDF_TEST_RENUMBER_BIN` is unset, build all fifteen binaries in that
+  `FLPDF_TEST_FROM_SCRATCH_BIN`, `FLPDF_TEST_MANY_NULLS_BIN`,
+  `FLPDF_TEST_RENUMBER_BIN`, or `FLPDF_TEST_COMPLETION_BIN` is unset, build
+  all sixteen binaries in that
   checkout, using the built path for each binary whose environment variable is
   unset.
 
@@ -339,7 +341,8 @@ stderr message), so dependent subtests are recorded as real failures.
 Supported helpers delegate to Rust binaries: `test_driver`, `qpdfjob-ctest`,
 `test_pdf_doc_encoding`, `test_pdf_unicode`, `test_unicode_filenames`,
 `test_xref`, `test_parsedoffset`, and `test_large_file` route to
-`flpdf-qtest-tools`, and `test_renumber` routes there as well; `fix-qdf`
+`flpdf-qtest-tools`, and `test_renumber` and `test_completion` (qpdf 12.4.3's pty completion
+harness) route there as well; `fix-qdf`
 and `zlib-flate` route to `flpdf`. The upstream suites for the two helper
 programs (`vendor/zlib-flate-qtest/zf.test` and
 `vendor/compare-for-test-qtest/compare.test`) run in the same survey, so the
