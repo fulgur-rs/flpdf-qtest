@@ -180,7 +180,7 @@
 {"id":"basic-parsing 75","suite":"basic-parsing","category":"basic-parsing","ordinal":75,"description":"no recompression with filter as array","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
 {"id":"basic-parsing 76","suite":"basic-parsing","category":"basic-parsing","ordinal":76,"description":"get original stream data","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
 {"id":"basic-parsing 77","suite":"basic-parsing","category":"basic-parsing","ordinal":77,"description":"get new stream data","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
-{"id":"basic-parsing 78","suite":"basic-parsing","category":"basic-parsing","ordinal":78,"description":"compare","state":"failing","rationale":"Phase 2c (writer, linearization, deterministic ID): row added after 11.9.0","owner":"flpdf","bead":"FLPDF-63","replacement_ref":null}
+{"id":"basic-parsing 78","suite":"basic-parsing","category":"basic-parsing","ordinal":78,"description":"compare","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
 {"id":"bound-checks 1","suite":"bound-checks","category":"bound-checks","ordinal":1,"description":"bounds check linearization data 1","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
 {"id":"bound-checks 2","suite":"bound-checks","category":"bound-checks","ordinal":2,"description":"bounds check linearization data 2","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
 {"id":"bound-checks 3","suite":"bound-checks","category":"bound-checks","ordinal":3,"description":"sanity check array size","state":"passing","rationale":null,"owner":null,"bead":null,"replacement_ref":null}
