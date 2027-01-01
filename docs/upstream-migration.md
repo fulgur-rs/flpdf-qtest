@@ -151,6 +151,12 @@ linearized files without pages, `.` in `--pages` with `--empty`, the
 `test_driver 104`. 2994 passing; left: `deterministic-id 41` and
 `interactive-form 16`-`18`.
 
+Second port batch: the 12.4.4 form-field walks (100-parent depth limit,
+loop detection from depth ten, 4096-byte qualified-name truncation),
+`traverseField` in full (unnamed and bad fields, invalid top-level
+`/Parent` removal, fields with two parents) and `test_driver` 103, 105 and
+106. 2998 passing, 0 failing.
+
 ### First survey (2026-12-24, flpdf v0.11.0 / d4d0bb4)
 
 qpdf 12.4.3 on its own corpus: 3016 passes and 4 expected failures of 3021.
