@@ -143,6 +143,14 @@ FLPDF-68 (`arg-parsing 24`, `bound-checks 7`-`10`, `deterministic-id 41`,
 `specific-bugs 28`-`31` and `33`). `completion 3` is recorded as passing:
 its fixtures are unchanged from 12.4.3, where it passed on a GitHub runner.
 
+First port batch (flpdf branch `claude/project-thread-52zgek`): object
+stream nesting and stream-as-/Length rejection, the empty RC4 key, the JSON
+encryption methods, the linearization hint-table bounds, `/T` at end of file,
+linearized files without pages, `.` in `--pages` with `--empty`, the
+`--replace-input` temporary file, the name/number tree revisit stop and
+`test_driver 104`. 2994 passing; left: `deterministic-id 41` and
+`interactive-form 16`-`18`.
+
 ### First survey (2026-12-24, flpdf v0.11.0 / d4d0bb4)
 
 qpdf 12.4.3 on its own corpus: 3016 passes and 4 expected failures of 3021.
