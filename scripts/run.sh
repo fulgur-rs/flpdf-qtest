@@ -72,6 +72,10 @@
 #                           Absolute path to test_renumber, the Rust port of
 #                           qpdf/test_renumber.cc. Same resolution order as
 #                           FLPDF_CLI_BIN.
+#   FLPDF_TEST_COMPLETION_BIN
+#                           Absolute path to test_completion, the Rust port
+#                           of qpdf 12.4.3's qpdf/test_completion.cc. Same
+#                           resolution order as FLPDF_CLI_BIN.
 #
 # Optional env:
 #   FLPDF_DIR      Absolute path to a flpdf checkout. If set and any of
@@ -85,8 +89,9 @@
 #                  FLPDF_TEST_XREF_BIN / FLPDF_TEST_PARSED_OFFSET_BIN /
 #                  FLPDF_TEST_LARGE_FILE_BIN /
 #                  FLPDF_TEST_FROM_SCRATCH_BIN /
-#                  FLPDF_TEST_MANY_NULLS_BIN / FLPDF_TEST_RENUMBER_BIN is not,
-#                  the script runs one release build selecting all fifteen
+#                  FLPDF_TEST_MANY_NULLS_BIN / FLPDF_TEST_RENUMBER_BIN /
+#                  FLPDF_TEST_COMPLETION_BIN is not,
+#                  the script runs one release build selecting all sixteen
 #                  binaries there and always
 #                  uses those freshly-built binaries.
 #   QTEST_FULL     When "1", run every *.test in vendor/qpdf-qtest/,
@@ -398,12 +403,24 @@ if [[ -z "${FLPDF_TEST_RENUMBER_BIN:-}" ]]; then
     fi
 fi
 
+if [[ -z "${FLPDF_TEST_COMPLETION_BIN:-}" ]]; then
+    if [[ -n "${FLPDF_DIR:-}" ]]; then
+        need_build=1
+        FLPDF_TEST_COMPLETION_BIN="${FLPDF_DIR}/target/release/test_completion"
+    elif [[ -x "${repo_root}/flpdf/target/release/test_completion" ]]; then
+        FLPDF_TEST_COMPLETION_BIN="${repo_root}/flpdf/target/release/test_completion"
+    else
+        echo "run.sh: cannot locate test_completion (set FLPDF_TEST_COMPLETION_BIN or FLPDF_DIR)" >&2
+        exit 2
+    fi
+fi
+
 if [[ ${need_build} -eq 1 ]]; then
-    echo "==> Building flpdf and fourteen qtest helper binaries in ${FLPDF_DIR}"
+    echo "==> Building flpdf and fifteen qtest helper binaries in ${FLPDF_DIR}"
     # qtest compares re-filtered stream files byte-for-byte with qpdf 11.9.0.
     # Use flpdf's opt-in classic libz backend for that strict oracle boundary;
     # ordinary flpdf production builds keep the default pure-Rust backend.
-    ( cd "${FLPDF_DIR}" && cargo build --release --features qpdf-zlib-compat --bin flpdf --bin flpdf-test-compare --bin flpdf-test-driver --bin qpdfjob-ctest --bin qpdf-ctest --bin flpdf-test-tokenizer --bin flpdf-test-pdf-doc-encoding --bin flpdf-test-pdf-unicode --bin flpdf-test-unicode-filenames --bin test_xref --bin test_parsedoffset --bin flpdf-test-large-file --bin pdf_from_scratch --bin test_many_nulls --bin test_renumber )
+    ( cd "${FLPDF_DIR}" && cargo build --release --features qpdf-zlib-compat --bin flpdf --bin flpdf-test-compare --bin flpdf-test-driver --bin qpdfjob-ctest --bin qpdf-ctest --bin flpdf-test-tokenizer --bin flpdf-test-pdf-doc-encoding --bin flpdf-test-pdf-unicode --bin flpdf-test-unicode-filenames --bin test_xref --bin test_parsedoffset --bin flpdf-test-large-file --bin pdf_from_scratch --bin test_many_nulls --bin test_renumber --bin test_completion )
 fi
 
 export FLPDF_CLI_BIN
@@ -421,6 +438,7 @@ export FLPDF_TEST_LARGE_FILE_BIN
 export FLPDF_TEST_FROM_SCRATCH_BIN
 export FLPDF_TEST_MANY_NULLS_BIN
 export FLPDF_TEST_RENUMBER_BIN
+export FLPDF_TEST_COMPLETION_BIN
 
 for bin in \
     "${FLPDF_CLI_BIN}" \
@@ -437,7 +455,8 @@ for bin in \
     "${FLPDF_TEST_LARGE_FILE_BIN}" \
     "${FLPDF_TEST_FROM_SCRATCH_BIN}" \
     "${FLPDF_TEST_MANY_NULLS_BIN}" \
-    "${FLPDF_TEST_RENUMBER_BIN}"; do
+    "${FLPDF_TEST_RENUMBER_BIN}" \
+    "${FLPDF_TEST_COMPLETION_BIN}"; do
     if [[ ! -x "${bin}" ]]; then
         echo "run.sh: ${bin} is not executable" >&2
         exit 2
