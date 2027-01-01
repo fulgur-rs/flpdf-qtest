@@ -106,9 +106,9 @@ jobs:
           verify-ledger: "true"
 
   # Informational, never a required check: the same survey against the
-  # migration-target corpus (vendor-v12.4.3/), judged by its own ledger
-  # parity/qtest-12.4.3.jsonl. flpdf is byte-identical to the pinned qpdf
-  # release, not to 12.4.3, so this ledger records which rows still fail and
+  # migration-target corpus (vendor-v12.4.4/), judged by its own ledger
+  # parity/qtest-12.4.4.jsonl. flpdf is byte-identical to the pinned qpdf
+  # release, not to 12.4.4, so this ledger records which rows still fail and
   # why; a row that starts passing makes the ledger stale and this job red
   # until the ledger is refreshed with scripts/target-ledger.py.
   qtest-target:
@@ -159,27 +159,27 @@ jobs:
             cargo-${{ runner.os }}-${{ steps.flpdf_ref.outputs.ref }}-
             cargo-${{ runner.os }}-
 
-      - name: Run qtest survey (qpdf 12.4.3 corpus)
+      - name: Run qtest survey (qpdf 12.4.4 corpus)
         uses: ./
         with:
           flpdf-dir: flpdf
-          survey-dir: survey/v12.4.3
-          upstream: v12.4.3
+          survey-dir: survey/v12.4.4
+          upstream: v12.4.4
           # bound-checks 5/6 make flpdf reserve about 6 GiB on this corpus;
           # without a cap the runner is killed and the job reads "cancelled".
           memory-limit-mb: "4096"
           verify-ledger: "true"
-          artifact-name: qtest-results-v12.4.3
+          artifact-name: qtest-results-v12.4.4
 
   # Checks the vendored migration-target corpus itself: run it against real
-  # qpdf 12.4.3, built from the release tarball. Every row should pass or be
+  # qpdf 12.4.4, built from the release tarball. Every row should pass or be
   # an upstream expected failure. Weekly and on demand, beside image-compare.
   oracle-target:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 20 * * 0' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      QPDF_TARGET_VERSION: 12.4.3
+      QPDF_TARGET_VERSION: 12.4.4
     steps:
       - name: Checkout flpdf-qtest
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -211,7 +211,7 @@ jobs:
             -DREQUIRE_CRYPTO_OPENSSL=ON -DBUILD_DOC=OFF
           cmake --build qpdf-build --parallel
 
-      - name: Run the 12.4.3 corpus against qpdf 12.4.3
+      - name: Run the 12.4.4 corpus against qpdf 12.4.4
         env:
           QTEST_UPSTREAM: v${{ env.QPDF_TARGET_VERSION }}
         run: |

@@ -38,8 +38,8 @@ flpdf-qtest/
 │   ├── compare-for-test-qtest/ # qpdf-test-compare suite, compare.test (Apache 2.0)
 │   ├── completions/           # qpdf's shell completions (read by 12.4's completion.test)
 │   └── UPSTREAM_TAG           # which qpdf release vendor/ corresponds to
-├── vendor-v12.4.3/            # the migration-target corpus, same layout
-│                              #   (QTEST_UPSTREAM=v12.4.3; docs/upstream-migration.md)
+├── vendor-v12.4.4/            # the migration-target corpus, same layout
+│                              #   (QTEST_UPSTREAM=v12.4.4; docs/upstream-migration.md)
 ├── scripts/
 │   └── vendor-sync.sh         # re-vendor at a given qpdf tag
 ├── LICENSE.md                 # our own work: MIT OR Apache-2.0
@@ -136,8 +136,8 @@ Useful env knobs:
   with `QTEST_VERIFY=0` and `scripts/image-compare-report.py` instead of the
   parity manifest. CI runs it weekly and on demand in the optional
   `image-compare` job.
-- `QTEST_UPSTREAM=v12.4.3` — run the migration-target corpus in
-  `vendor-v12.4.3/` and judge it against `parity/qtest-12.4.3.jsonl` only.
+- `QTEST_UPSTREAM=v12.4.4` — run the migration-target corpus in
+  `vendor-v12.4.4/` and judge it against `parity/qtest-12.4.4.jsonl` only.
   Requires `QTEST_FULL=1`. See
   [`docs/upstream-migration.md`](./docs/upstream-migration.md).
 - `QTEST_MEMORY_LIMIT_MB=4096` — cap the virtual memory of every process

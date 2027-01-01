@@ -34,7 +34,7 @@ set -euo pipefail
 usage() {
     echo "usage: $(basename "$0") <qpdf-tag> [--dest <dir>]" >&2
     echo "example: $(basename "$0") v11.9.0" >&2
-    echo "example: $(basename "$0") v12.4.3 --dest vendor-v12.4.3" >&2
+    echo "example: $(basename "$0") v12.4.4 --dest vendor-v12.4.4" >&2
     exit 2
 }
 
