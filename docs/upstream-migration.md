@@ -74,28 +74,30 @@ belong to the target-release ledger below.
 
 Rows that exist only in the newer corpus (new `.test` files and new
 `runtest` calls) are not in the 11.9.0 ledger at all. The target release is
-therefore vendored whole beside the pinned one, with its own ledger:
+therefore vendored whole beside the pinned one, with its own ledger. The
+target was qpdf 12.4.3 until 2027-01-01, when it moved to 12.4.4 (see
+"Target moved to 12.4.4" below):
 
 | Corpus | Tree | Ledger | Judged in CI |
 |---|---|---|---|
 | pinned (v11.9.0) | `vendor/` | `parity/qtest-11.9.0.jsonl` + `allowlist.txt` | `qtest` job, blocking |
-| target (v12.4.3) | `vendor-v12.4.3/` | `parity/qtest-12.4.3.jsonl` | `qtest-target` job, informational |
+| target (v12.4.4) | `vendor-v12.4.4/` | `parity/qtest-12.4.4.jsonl` | `qtest-target` job, informational |
 
 ```bash
 # Vendor (or refresh) the target corpus. completions/ comes along: qpdf
 # 12.4's completion.test reads ../../../completions.
-scripts/vendor-sync.sh v12.4.3 --dest vendor-v12.4.3
+scripts/vendor-sync.sh v12.4.4 --dest vendor-v12.4.4
 
-# Check the corpus itself against real qpdf 12.4.3 (CI: oracle-target job).
-QTEST_UPSTREAM=v12.4.3 scripts/oracle-survey.sh build-12.4.3 /tmp/oracle/target
+# Check the corpus itself against real qpdf 12.4.4 (CI: oracle-target job).
+QTEST_UPSTREAM=v12.4.4 scripts/oracle-survey.sh build-12.4.4 /tmp/oracle/target
 
 # Survey flpdf against it, then refresh the ledger from that run.
-QTEST_UPSTREAM=v12.4.3 QTEST_VERIFY=0 QTEST_FULL=1 \
-  QTEST_SURVEY_DIR=/tmp/survey/v12.4.3 scripts/run.sh
+QTEST_UPSTREAM=v12.4.4 QTEST_VERIFY=0 QTEST_FULL=1 \
+  QTEST_SURVEY_DIR=/tmp/survey/v12.4.4 scripts/run.sh
 python3 scripts/target-ledger.py \
-  /tmp/survey/v12.4.3/{harness.log,qtest-results.xml} --tag v12.4.3 \
+  /tmp/survey/v12.4.4/{harness.log,qtest-results.xml} --tag v12.4.4 \
   --pinned-ledger parity/qtest-11.9.0.jsonl \
-  --output parity/qtest-12.4.3.jsonl --default-bead FLPDF-61
+  --output parity/qtest-12.4.4.jsonl --default-bead FLPDF-68
 ```
 
 `QTEST_UPSTREAM` selects the corpus for `run.sh`, `oracle-survey.sh` and the
@@ -120,6 +122,26 @@ its suite and description match one (the C ABI rows), and is otherwise
 `failing` with an "unclassified" rationale under `--default-bead`. Failing
 rows name a Plane work item (`FLPDF-<n>`) in the `bead` field; the verifier
 accepts those keys beside the older beads ids.
+
+### Target moved to 12.4.4 (2027-01-01)
+
+By the time every 12.4.3 row passed (2971 passing, 0 failing), qpdf 12.4.4
+(2026-12-20) was out, so the oracle moves there instead. `vendor-v12.4.3/` and
+its ledger were replaced by `vendor-v12.4.4/` and `parity/qtest-12.4.4.jsonl`.
+12.4.4 mostly adds rows and fixtures (27 rows, almost all for security
+fixes). Two existing expectations changed: `linearization 11`, whose `/T`
+mismatch warning gained its closing parenthesis, and `linearization 329`
+(`xref-compressed-in-compressed.out`), where an object stream stored in
+another object stream is now rejected.
+
+qpdf 12.4.4 on its own corpus: 3043 passes and 4 expected failures of 3048
+(`completion 3` fails only when the survey runs as root; see the README).
+flpdf (main 58bb5ed) on it: **2975 passing of 3048**; 23 rows fail, all under
+FLPDF-68 (`arg-parsing 24`, `bound-checks 7`-`10`, `deterministic-id 41`,
+`encryption 301`, `interactive-form 16`-`18`, `linearization 11`,
+`329`-`331`, `name-number-trees 7`-`9`, `replace-input 10`,
+`specific-bugs 28`-`31` and `33`). `completion 3` is recorded as passing:
+its fixtures are unchanged from 12.4.3, where it passed on a GitHub runner.
 
 ### First survey (2026-12-24, flpdf v0.11.0 / d4d0bb4)
 

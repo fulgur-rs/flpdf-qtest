@@ -43,7 +43,7 @@ inputs:
   upstream:
     description: >-
       Which vendored qpdf corpus to run: empty for the pinned one in vendor/
-      (vendor/UPSTREAM_TAG), or a migration-target tag such as v12.4.3 for
+      (vendor/UPSTREAM_TAG), or a migration-target tag such as v12.4.4 for
       vendor-<tag>/. See docs/upstream-migration.md.
     required: false
     default: ""

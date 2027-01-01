@@ -115,7 +115,7 @@
 #   QTEST_UPSTREAM Which vendored qpdf corpus to run. Unset, or the tag in
 #                  vendor/UPSTREAM_TAG, runs vendor/ and judges it against
 #                  allowlist.txt and parity/qtest-<ver>.jsonl. Any other tag
-#                  (e.g. v12.4.3, the migration target) runs vendor-<tag>/
+#                  (e.g. v12.4.4, the migration target) runs vendor-<tag>/
 #                  and judges it against parity/qtest-<ver>.jsonl only:
 #                  allowlist.txt names rows of the pinned corpus. A target
 #                  corpus requires QTEST_FULL=1 and rejects QTEST_SUPERSEDED,
@@ -180,7 +180,7 @@ rm -f \
 pinned_tag="$(tr -d '[:space:]' < "${repo_root}/vendor/UPSTREAM_TAG")"
 upstream_tag="${QTEST_UPSTREAM:-${pinned_tag}}"
 if [[ ! "${upstream_tag}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    echo "run.sh: QTEST_UPSTREAM must look like v12.4.3, got '${upstream_tag}'" >&2
+    echo "run.sh: QTEST_UPSTREAM must look like v12.4.4, got '${upstream_tag}'" >&2
     exit 2
 fi
 if [[ "${upstream_tag}" == "${pinned_tag}" ]]; then

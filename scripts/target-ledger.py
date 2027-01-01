@@ -119,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("harness_log", type=Path)
     parser.add_argument("results_xml", type=Path)
-    parser.add_argument("--tag", required=True, help="target tag, e.g. v12.4.3")
+    parser.add_argument("--tag", required=True, help="target tag, e.g. v12.4.4")
     parser.add_argument(
         "--pinned-ledger",
         type=Path,
