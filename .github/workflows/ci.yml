@@ -95,81 +95,22 @@ jobs:
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
       # One implementation of the survey, exercised here before flpdf
-      # consumes it. verify-ledger keeps this repository's own data gates --
-      # allowlist.txt and parity/qtest-11.9.0.jsonl -- which an external
-      # caller does not have and judges against its own baseline instead.
+      # consumes it. It runs the oracle corpus, qpdf 12.4.4 (vendor-v12.4.4/),
+      # and verify-ledger judges it against parity/qtest-12.4.4.jsonl, which
+      # an external caller does not have and judges against its own baseline
+      # instead. A row that starts passing makes the ledger stale and this job
+      # red until the ledger is refreshed with scripts/target-ledger.py. The
+      # 11.9.0 corpus in vendor/ is kept for reference and is not surveyed.
       - name: Run qtest survey
         uses: ./
         with:
           flpdf-dir: flpdf
           survey-dir: survey/latest
-          verify-ledger: "true"
-
-  # Informational, never a required check: the same survey against the
-  # migration-target corpus (vendor-v12.4.4/), judged by its own ledger
-  # parity/qtest-12.4.4.jsonl. flpdf is byte-identical to the pinned qpdf
-  # release, not to 12.4.4, so this ledger records which rows still fail and
-  # why; a row that starts passing makes the ledger stale and this job red
-  # until the ledger is refreshed with scripts/target-ledger.py.
-  qtest-target:
-    if: ${{ github.event.schedule != '0 20 * * 0' && github.event.schedule != '0 22 * * 3' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    continue-on-error: true
-    steps:
-      - name: Checkout flpdf-qtest
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-
-      - name: Resolve flpdf ref
-        id: flpdf_ref
-        env:
-          INPUT_REF: ${{ inputs.flpdf_ref }}
-          EVENT_NAME: ${{ github.event_name }}
-          HEAD_REF: ${{ github.head_ref }}
-        run: |
-          ref="${INPUT_REF:-}"
-          if [[ -z "${ref}" && "${EVENT_NAME}" == "pull_request" && -n "${HEAD_REF}" ]]; then
-            if git ls-remote --exit-code --heads \
-                https://github.com/fulgur-rs/flpdf.git "refs/heads/${HEAD_REF}" >/dev/null 2>&1; then
-              ref="${HEAD_REF}"
-            fi
-          fi
-          ref="${ref:-main}"
-          echo "ref=${ref}" >> "$GITHUB_OUTPUT"
-
-      - name: Checkout flpdf
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-        with:
-          repository: fulgur-rs/flpdf
-          ref: ${{ steps.flpdf_ref.outputs.ref }}
-          path: flpdf
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
-
-      - name: Cache cargo
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            flpdf/target
-          key: cargo-${{ runner.os }}-${{ steps.flpdf_ref.outputs.ref }}-${{ hashFiles('flpdf/Cargo.lock') }}
-          restore-keys: |
-            cargo-${{ runner.os }}-${{ steps.flpdf_ref.outputs.ref }}-
-            cargo-${{ runner.os }}-
-
-      - name: Run qtest survey (qpdf 12.4.4 corpus)
-        uses: ./
-        with:
-          flpdf-dir: flpdf
-          survey-dir: survey/v12.4.4
           upstream: v12.4.4
           # bound-checks 5/6 make flpdf reserve about 6 GiB on this corpus;
           # without a cap the runner is killed and the job reads "cancelled".
           memory-limit-mb: "4096"
           verify-ledger: "true"
-          artifact-name: qtest-results-v12.4.4
 
   # Checks the vendored migration-target corpus itself: run it against real
   # qpdf 12.4.4, built from the release tarball. Every row should pass or be
