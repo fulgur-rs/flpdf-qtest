@@ -16,29 +16,39 @@ my $td = new TestDriver('specific-bugs');
 
 # The number is the github issue number in which the bug was reported.
 my @bug_tests = (
-    ["51", "resolve loop", 3],
+    ["51", "resolve loop", 2],
     ["99", "object 0", 2],
     ["99b", "object 0", 2],
     ["100", "xref reconstruction loop", 2],
     ["101", "resolve for exception text", 2],
     ["117", "other infinite loop", 3],
     ["118", "other infinite loop", 2],
-    ["119", "other infinite loop", 3],
-    ["120", "other infinite loop", 3],
+    ["119", "other infinite loop", 2],
+    ["120", "other infinite loop", 2],
     ["106", "zlib data error", 3],
     ["141a", "/W entry size 0", 2],
     ["141b", "/W entry size 0", 2],
-    ["143", "self-referential ostream", 3, "--preserve-unreferenced"],
+    ["143", "self-referential ostream", 2, "--preserve-unreferenced"],
     ["146", "very deeply nested array", 2],
     ["147", "previously caused memory error", 2],
     ["148", "free memory on bad flate", 2],
     ["149", "xref prev pointer loop", 3],
     ["150", "integer overflow", 2],
-    ["202", "even more deeply nested dictionary", 2],
+    ["202", "even more deeply nested dictionary", 3],
     ["263", "empty xref stream", 2],
     ["335a", "ozz-fuzz-12152", 2],
     ["335b", "ozz-fuzz-14845", 2],
+    ["1503", "linearize with bad outlines", 3, "--linearize"],
     ["fuzz-16214", "stream in object stream", 3, "--preserve-unreferenced"],
+    ["1688a", "TIFF int overflow", 3, "--recompress-flate"],
+    ["1688b", "PNG int overflow", 3, "--recompress-flate"],
+    ["1688c", "PNG row size overflow", 3, "--recompress-flate"],
+    ["3v42a", "object stream /Length in object stream", 3],
+    ["3v42b", "object stream /N in object stream", 3],
+    ["3v42c", "object stream /DecodeParms in object stream", 3],
+    ["3v42d", "stream /Length is a stream", 3],
+    ["3v42e", "stream /Length in object stream", 0],
+    ["3pf6", "empty RC4 key", 2, "--password-is-hex-key --password="],
     # When adding to this list, consider adding to CORPUS_FROM_TEST in
     # fuzz/CMakeLists.txt and updating the count in
     # fuzz/qtest/fuzz.test.
@@ -78,5 +88,25 @@ foreach my $d (@bug_tests)
                      $td->NORMALIZE_NEWLINES);
     }
 }
+
+# Each of these reads, with recovery disabled, an object whose xref offset points to another object
+# that is already in use.
+my @suppress_recovery_tests = (
+    ["m6gha", "replaced /Kids while walking pages", 2, "--check issue-m6gha.pdf"],
+    ["m6ghb", "replaced page while copying it", 3,
+     "--empty --pages issue-m6ghb.pdf -- a.pdf"],
+    ["m6ghc", "replaced /CF while reading encryption", 2, "--check issue-m6ghc.pdf"],
+    );
+$n_tests += scalar(@suppress_recovery_tests);
+foreach my $d (@suppress_recovery_tests)
+{
+    my ($n, $description, $exit_status, $args) = @$d;
+    $td->runtest($description,
+                 {$td->COMMAND => "qpdf --suppress-recovery $args"},
+                 {$td->FILE => "issue-$n.out",
+                      $td->EXIT_STATUS => $exit_status},
+                 $td->NORMALIZE_NEWLINES);
+}
+
 cleanup();
 $td->report($n_tests);

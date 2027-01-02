@@ -112,7 +112,7 @@ my @encrypted_files =
       1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     );
 
-$n_tests += 8 + (2 * (@encrypted_files)) + (7 * (@encrypted_files - 6)) + 10;
+$n_tests += 8 + (2 * (@encrypted_files)) + (7 * (@encrypted_files - 6)) + 11;
 
 $td->runtest("encrypted file",
              {$td->COMMAND => "test_driver 2 encrypted-with-images.pdf"},
@@ -593,6 +593,12 @@ $td->runtest("show nontrivial EFF",
              {$td->FILE => "nontrivial-crypt-filter.out",
                   $td->EXIT_STATUS => 0},
              $td->NORMALIZE_NEWLINES);
+$td->runtest("json nontrivial EFF",
+             {$td->COMMAND => "qpdf --json=2 --json-key=encrypt" .
+                  " nontrivial-crypt-filter.pdf --password=asdfqwer"},
+             {$td->FILE => "nontrivial-crypt-filter-json.out",
+                  $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
 
 # Copy encryption parameters
 $n_tests += 10;
@@ -709,7 +715,7 @@ foreach my $d (@enc_key)
 }
 
 # Miscellaneous encryption tests
-$n_tests += 3;
+$n_tests += 4;
 
 $td->runtest("set encryption before set filename",
              {$td->COMMAND => "test_driver 63 minimal.pdf"},
@@ -723,7 +729,13 @@ $td->runtest("check file's validity",
 $td->runtest("handle missing/invalid Length",
              {$td->COMMAND => "qpdf --check bad-encryption-length.pdf"},
              {$td->FILE => "bad-encryption-length.out",
-                  $td->EXIT_STATUS => 0},
+                  $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+# /O is an indirect object, so it is read before the key is known and must not be decrypted.
+$td->runtest("indirect value in encryption dictionary",
+             {$td->COMMAND =>
+                  "qpdf --password=o --show-encryption encrypt-indirect-o.pdf"},
+             {$td->FILE => "encrypt-indirect-o.out", $td->EXIT_STATUS => 0},
              $td->NORMALIZE_NEWLINES);
 
 cleanup();

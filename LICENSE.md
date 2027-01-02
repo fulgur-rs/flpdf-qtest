@@ -1,6 +1,6 @@
 # License
 
-The original work in this repository (everything outside `vendor/`) is
+The original work in this repository (everything outside `vendor/` and `vendor-v*/`) is
 dual-licensed under either of:
 
 - **Apache License, Version 2.0** — see <https://www.apache.org/licenses/LICENSE-2.0>
@@ -8,7 +8,7 @@ dual-licensed under either of:
 
 at your option. This matches the licensing of [flpdf](https://github.com/fulgur-rs/flpdf).
 
-Files under `vendor/` are pristine copies of upstream qpdf and are governed by
+Files under `vendor/` and `vendor-v*/` are pristine copies of upstream qpdf and are governed by
 their own licenses; see [NOTICE.md](./NOTICE.md) for details.
 
 ## Contribution

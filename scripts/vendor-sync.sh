@@ -3,12 +3,12 @@
 # vendor-sync.sh — re-vendor the qpdf qtest tree at a specified upstream tag.
 #
 # Usage:
-#   scripts/vendor-sync.sh <qpdf-tag>                  # e.g. v11.9.0
-#   scripts/vendor-sync.sh <qpdf-tag> --dest <dir>     # e.g. v12.4.3 --dest vendor-v12.4.3
+#   scripts/vendor-sync.sh <qpdf-tag>                  # e.g. v12.4.4
+#   scripts/vendor-sync.sh <qpdf-tag> --dest <dir>     # e.g. v11.9.0 --dest vendor-v11.9.0
 #
 # <dir> (relative to the repository root, default `vendor`) receives the four
 # trees and UPSTREAM_TAG. `vendor/` is the corpus the parity ledger is pinned
-# to; a migration target is vendored beside it (see docs/upstream-migration.md)
+# to; any other release (the former oracle, or a migration target) is vendored beside it (see docs/upstream-migration.md)
 # so both corpora can be surveyed from one checkout.
 #
 # Effects (idempotent):
@@ -33,8 +33,8 @@ set -euo pipefail
 
 usage() {
     echo "usage: $(basename "$0") <qpdf-tag> [--dest <dir>]" >&2
-    echo "example: $(basename "$0") v11.9.0" >&2
-    echo "example: $(basename "$0") v12.4.4 --dest vendor-v12.4.4" >&2
+    echo "example: $(basename "$0") v12.4.4" >&2
+    echo "example: $(basename "$0") v11.9.0 --dest vendor-v11.9.0" >&2
     exit 2
 }
 

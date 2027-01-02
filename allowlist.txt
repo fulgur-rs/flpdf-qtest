@@ -22,6 +22,10 @@
 # is instead visible on the trend chart as a bump in the `regressions`
 # series. Only real errors (unparseable log, parse drift) exit non-zero.
 #
+# Corpus: the pinned one in vendor/ (qpdf 12.4.4 since 2027-01-02). Entries
+# were first verified against the qpdf 11.9.0 corpus, now vendor-v11.9.0/; the
+# notes below keep the survey evidence of that time.
+#
 # Policy: only add an entry AFTER the implementation in flpdf actually makes
 # it pass. The allowlist is the public record of qpdf-CLI compatibility
 # claims, not a wishlist.
@@ -165,7 +169,9 @@ basic-parsing:no qdf
 coalesce-contents:coalesce to qdf
 encryption:copy enc-XI-attachments-base.pdf
 fix-qdf:fix-qdf 1
-fix-qdf:fix-qdf 1 from pipe
+# qpdf 12.x names the pipe rows by OS (fix-qdf.test: "from pipe (os=$^O)");
+# the survey runs on Linux.
+fix-qdf:fix-qdf 1 from pipe (os=linux)
 page-without-contents:convert no contents ()
 page-without-contents:convert no contents (--qdf)
 
@@ -315,7 +321,7 @@ encryption:copy encryption parameters
 encryption:set encryption before set filename
 final-version:check final version
 fix-qdf:fix-qdf 2
-fix-qdf:fix-qdf 2 from pipe
+fix-qdf:fix-qdf 2 from pipe (os=linux)
 fix-qdf:fix-qdf with big object stream
 form-xobject:form xobject creation
 form-xobject:page operations on form xobject

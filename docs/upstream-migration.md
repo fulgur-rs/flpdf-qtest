@@ -1,7 +1,27 @@
 # Moving the oracle to a newer qpdf release
 
-The parity ledger `parity/qtest-11.9.0.jsonl` is pinned to the qpdf release in
-`vendor/UPSTREAM_TAG`. flpdf cannot be byte-identical to two qpdf releases at
+## Current state (2027-01-02): the oracle is qpdf 12.4.4
+
+flpdf's oracle pin moved from qpdf 11.9.0 to 12.4.4 (flpdf #2589, this
+repository #206). The corpora were then swapped so that `vendor/` holds the
+pinned corpus again:
+
+| Corpus | Tree | Ledger | Judged in CI |
+|---|---|---|---|
+| pinned (v12.4.4) | `vendor/` | `parity/qtest-12.4.4.jsonl` + `allowlist.txt` | `qtest` job, blocking; `image-compare` and `large-file`, weekly; `oracle-target` checks the corpus against real qpdf 12.4.4 |
+| former oracle (v11.9.0) | `vendor-v11.9.0/` | `parity/qtest-11.9.0.jsonl` | not run; kept for reference |
+
+`QTEST_UPSTREAM=v11.9.0` still surveys the old corpus against its ledger
+(`QTEST_FULL=1` required). The superseded lists below describe 11.9.0 rows
+and are kept as history; they apply to no ledger that CI judges any more.
+The rest of this page records how the move was made, and is the recipe for
+the next one: vendor the new release as `vendor-<tag>/`, give it a ledger,
+port until it has no failing rows, then flip the pin and swap the trees.
+
+## How the 11.9.0 to 12.4.4 move was made
+
+The parity ledger `parity/qtest-11.9.0.jsonl` was pinned to the qpdf release
+in `vendor/UPSTREAM_TAG` (now `vendor-v11.9.0/UPSTREAM_TAG`). flpdf cannot be byte-identical to two qpdf releases at
 once, so while it moves to a newer release some 11.9.0 rows will start to
 fail. This page describes how those rows are told apart from regressions.
 

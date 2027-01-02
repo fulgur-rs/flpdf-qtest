@@ -14,6 +14,10 @@ The currently vendored upstream version is recorded in
 [`vendor/UPSTREAM_TAG`](./vendor/UPSTREAM_TAG). It is refreshed by running
 `scripts/vendor-sync.sh <qpdf-tag>`.
 
+Other releases are vendored beside it with the same layout and licenses as
+`vendor-<tag>/` (currently `vendor-v11.9.0/`, the former oracle corpus). Each
+records its own tag in `vendor-<tag>/UPSTREAM_TAG`.
+
 ### `vendor/qtest/`
 
 A pristine copy of the `qtest/` directory from the qpdf source tree.

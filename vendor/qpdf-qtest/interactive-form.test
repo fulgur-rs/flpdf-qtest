@@ -26,7 +26,7 @@ my @form_tests = (
     'form-document-defaults',
     );
 
-my $n_tests = scalar(@form_tests) + 6;
+my $n_tests = scalar(@form_tests) + 11;
 
 # Many of the form*.pdf files were created by converting the
 # LibreOffice document storage/form.odt to PDF and then manually
@@ -69,6 +69,30 @@ $td->runtest("broken button fields",
 $td->runtest("compare files",
              {$td->FILE => "a.pdf"},
              {$td->FILE => "button-set-broken-out.pdf"});
+
+$td->runtest("remove-acroform",
+             {$td->COMMAND => "qpdf form-filled-with-atril.pdf --qdf --static-id --remove-acroform a.pdf"},
+             {$td->STRING => "", $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("compare files",
+             {$td->FILE => "a.pdf"},
+             {$td->FILE => "remove-acroform-out.pdf"});
+
+# The name of a field below a /Parent chain deeper than qpdf follows
+$td->runtest("long /Parent chain",
+             {$td->COMMAND => "test_driver 103 issue-5fxp.pdf 114"},
+             {$td->FILE => "issue-5fxp.out", $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+
+$td->runtest("top-level fields with invalid /Parent",
+             {$td->COMMAND => "test_driver 103 issue-1846.pdf"},
+             {$td->FILE => "issue-1846.out", $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+
+$td->runtest("truncate long fully qualified names",
+             {$td->COMMAND => "test_driver 105 minimal.pdf"},
+             {$td->FILE => "issue-5fxpa.out", $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
 
 cleanup();
 $td->report($n_tests);

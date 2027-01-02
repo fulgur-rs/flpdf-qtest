@@ -15,7 +15,7 @@ cleanup();
 
 my $td = new TestDriver('arg-parsing');
 
-my $n_tests = 25;
+my $n_tests = 38;
 
 $td->runtest("required argument",
              {$td->COMMAND => "qpdf --password minimal.pdf"},
@@ -30,6 +30,11 @@ $td->runtest("required argument with choices",
 $td->runtest("required argument with choices",
              {$td->COMMAND => "qpdf --decode-level minimal.pdf"},
              {$td->REGEXP => "must be given as --decode-level=\\{.*all.*\\}",
+                  $td->EXIT_STATUS => 2},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("flag with parameter",
+             {$td->COMMAND => "qpdf --qdf=false minimal.pdf"},
+             {$td->REGEXP => "--qdf does not take a parameter, but \"false\" was given",
                   $td->EXIT_STATUS => 2},
              $td->NORMALIZE_NEWLINES);
 copy("minimal.pdf", '@file.pdf');
@@ -83,6 +88,16 @@ $td->runtest("duplicated pages password",
              {$td->REGEXP => ".*password already specified.*",
                   $td->EXIT_STATUS => 2},
              $td->NORMALIZE_NEWLINES);
+$td->runtest("inconsistent pages passwords",
+             {$td->COMMAND => "qpdf --pages . --password=z --range=1 . --password=y --range=2 --"},
+             {$td->REGEXP => ".*different --password already specified.*",
+                  $td->EXIT_STATUS => 2},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("consistent pages passwords",
+             {$td->COMMAND => "qpdf --pages . --password=z --range=1 . --password=z --range=2 --"},
+             {$td->REGEXP => ".*an input file name is required.*",
+                  $td->EXIT_STATUS => 2},
+             $td->NORMALIZE_NEWLINES);
 $td->runtest("v1-only objects json-key",
              {$td->COMMAND => "qpdf --json=2 --json-key=objects minimal.pdf"},
              {$td->REGEXP => ".*\"objects\" and \"objectinfo\" are " .
@@ -128,9 +143,34 @@ $td->runtest("empty and replace-input",
              {$td->REGEXP => ".*--replace-input may not be used with --empty.*",
                   $td->EXIT_STATUS => 2},
              $td->NORMALIZE_NEWLINES);
+$td->runtest("empty and pages .",
+             {$td->COMMAND => "qpdf --empty --pages . 1 -- a.pdf"},
+             {$td->REGEXP => ".*\"\\.\" may not be used with --empty.*",
+                  $td->EXIT_STATUS => 2},
+             $td->NORMALIZE_NEWLINES);
 $td->runtest("missing key length",
              {$td->COMMAND => "qpdf --encrypt --"},
              {$td->REGEXP => ".*encryption key length is required",
+                  $td->EXIT_STATUS => 2},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("encrypt and deterministic-id 1",
+             {$td->COMMAND => "qpdf --deterministic-id --encrypt --"},
+             {$td->REGEXP => ".*the deterministic-id option is incompatible with encrypted output files",
+                  $td->EXIT_STATUS => 2},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("encrypt and deterministic-id 2",
+             {$td->COMMAND => "qpdf --deterministic-id --encrypt --bits=256 -- --deterministic-id"},
+             {$td->REGEXP => ".*the deterministic-id option is incompatible with encrypted output files",
+                  $td->EXIT_STATUS => 2},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("copy-encryption and deterministic-id 1",
+             {$td->COMMAND => "qpdf --deterministic-id --copy-encryption=missing.pdf"},
+             {$td->REGEXP => ".*the deterministic-id option is incompatible with encrypted output files",
+                  $td->EXIT_STATUS => 2},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("copy-encryption and deterministic-id 2",
+             {$td->COMMAND => "qpdf --copy-encryption=missing.pdf --deterministic-id"},
+             {$td->REGEXP => ".*the deterministic-id option is incompatible with encrypted output files",
                   $td->EXIT_STATUS => 2},
              $td->NORMALIZE_NEWLINES);
 
@@ -149,6 +189,38 @@ foreach my $arg (@bad_enc)
                       $td->EXIT_STATUS => 2},
                  $td->NORMALIZE_NEWLINES);
 }
+
+$td->runtest("bad compression-level",
+             {$td->COMMAND => "qpdf --compression-level=false minimal.pdf"},
+             {$td->REGEXP => "invalid compression-level: must be a number between 1 and 9",
+                  $td->EXIT_STATUS => 2},
+             $td->NORMALIZE_NEWLINES);
+
+$td->runtest("compression-level with trailing characters",
+             {$td->COMMAND => "qpdf --compression-level=9junk minimal.pdf"},
+             {$td->REGEXP => "invalid compression-level: must be a number between 1 and 9",
+                  $td->EXIT_STATUS => 2},
+             $td->NORMALIZE_NEWLINES);
+
+$td->runtest("bad jpeg-quality",
+             {$td->COMMAND => "qpdf --jpeg-quality=101 minimal.pdf"},
+             {$td->REGEXP => "invalid jpeg-quality: must be a number between 0 and 100",
+                  $td->EXIT_STATUS => 2},
+             $td->NORMALIZE_NEWLINES);
+
+$td->runtest("bad objects-container-max-container-size",
+             {$td->COMMAND => "qpdf --global --parser-max-container-size=-1 -- minimal.pdf"},
+             {$td->REGEXP =>
+                "invalid parser-max-container-size: must be a number between 0 and 4294967295",
+                  $td->EXIT_STATUS => 2},
+             $td->NORMALIZE_NEWLINES);
+
+$td->runtest("parser-max-errors with trailing characters",
+             {$td->COMMAND => "qpdf --global --parser-max-errors=2junk -- --check minimal.pdf"},
+             {$td->REGEXP =>
+                "invalid parser-max-errors: must be a number between 0 and 4294967295",
+                  $td->EXIT_STATUS => 2},
+             $td->NORMALIZE_NEWLINES);
 
 cleanup();
 $td->report($n_tests);

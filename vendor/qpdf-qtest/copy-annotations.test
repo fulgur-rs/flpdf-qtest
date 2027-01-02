@@ -14,12 +14,12 @@ cleanup();
 
 my $td = new TestDriver('copy-annotations');
 
-my $n_tests = 45;
+my $n_tests = 48;
 
 $td->runtest("complex copy annotations",
              {$td->COMMAND =>
                   "qpdf --qdf --static-id --no-original-object-ids" .
-                  " fxo-red.pdf --overlay form-fields-and-annotations.pdf" .
+                  " fxo-red-rotate.pdf --overlay form-fields-and-annotations.pdf" .
                   " --repeat=1 -- a.pdf"},
              {$td->STRING => "", $td->EXIT_STATUS => 0},
              $td->NORMALIZE_NEWLINES);
@@ -50,9 +50,28 @@ $td->runtest("copy annotations no acroform from foreign file",
              {$td->STRING => "", $td->EXIT_STATUS => 0},
              $td->NORMALIZE_NEWLINES);
 
+$td->runtest("get json no acroform",
+             {$td->COMMAND =>
+                  "qpdf --json annotations-no-acroform.pdf"},
+             {$td->FILE => "annotations-no-acroform.json",
+                  $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+
 $td->runtest("check output",
              {$td->FILE => "a.pdf"},
              {$td->FILE => "annotations-same-file.out.pdf"});
+
+# PDF:Table 164:P
+$td->runtest("copy annotations with /P entry",
+             {$td->COMMAND =>
+                  "qpdf --qdf --static-id --no-original-object-ids" .
+                   " annotations-no-acroform-with-p.pdf --pages . 1,1 -- a.pdf"},
+             {$td->STRING => "", $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+
+$td->runtest("check output",
+             {$td->FILE => "a.pdf"},
+             {$td->FILE => "annotations-no-acroform-with-p.out.pdf"});
 
 $td->runtest("copy annotations no acroform from foreign file",
              {$td->COMMAND =>
@@ -147,7 +166,7 @@ $td->runtest("check output",
 # field-resource-conflict.pdf was crafted so that an appearance stream
 # had an existing resource that it actually referenced in the
 # appearance stream whose name, /F1_1, clashed with the result of
-# resolving conflicts in /DR. It's a crazy corner case, but it if it
+# resolving conflicts in /DR. It's a crazy corner case, but if it
 # ever happened, it would be really hard to track down, and it could
 # arise through multiple passes through qpdf with intervening edits.
 $td->runtest("appearance stream resource conflict",
