@@ -176,7 +176,7 @@ class RunContractTest(unittest.TestCase):
             self.assertIn(row, section)
 
     def _assert_parity_ledger_maintenance_contract(self, section: str) -> None:
-        self.assertIn("parity/qtest-11.9.0.jsonl", section)
+        self.assertIn("parity/qtest-12.4.4.jsonl", section)
         self.assertRegex(
             section,
             r"This\s+checked-in\s+ledger\s+is\s+owned\s+by\s+"
@@ -200,7 +200,7 @@ class RunContractTest(unittest.TestCase):
             section,
             r"(?s)python3 scripts/verify-parity-manifest\.py \\\n+\s+"
             r"survey/latest/harness\.log survey/latest/qtest-results\.xml \\\n+\s+"
-            r"parity/qtest-11\.9\.0\.jsonl",
+            r"parity/qtest-12\.4\.4\.jsonl",
         )
         self.assertRegex(
             section,

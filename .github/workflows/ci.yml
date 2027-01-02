@@ -95,25 +95,25 @@ jobs:
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
       # One implementation of the survey, exercised here before flpdf
-      # consumes it. It runs the oracle corpus, qpdf 12.4.4 (vendor-v12.4.4/),
-      # and verify-ledger judges it against parity/qtest-12.4.4.jsonl, which
-      # an external caller does not have and judges against its own baseline
-      # instead. A row that starts passing makes the ledger stale and this job
-      # red until the ledger is refreshed with scripts/target-ledger.py. The
-      # 11.9.0 corpus in vendor/ is kept for reference and is not surveyed.
+      # consumes it. It runs the pinned oracle corpus, qpdf 12.4.4 (vendor/),
+      # and verify-ledger judges it against allowlist.txt and
+      # parity/qtest-12.4.4.jsonl, which an external caller does not have and
+      # judges against its own baseline instead. A row that starts passing
+      # makes the ledger stale and this job red until the ledger is refreshed
+      # with scripts/target-ledger.py. The 11.9.0 corpus in vendor-v11.9.0/ is
+      # kept for reference and is not surveyed.
       - name: Run qtest survey
         uses: ./
         with:
           flpdf-dir: flpdf
           survey-dir: survey/latest
-          upstream: v12.4.4
           # bound-checks 5/6 make flpdf reserve about 6 GiB on this corpus;
           # without a cap the runner is killed and the job reads "cancelled".
           memory-limit-mb: "4096"
           verify-ledger: "true"
 
-  # Checks the vendored migration-target corpus itself: run it against real
-  # qpdf 12.4.4, built from the release tarball. Every row should pass or be
+  # Checks the vendored oracle corpus itself: run it against real qpdf
+  # 12.4.4, built from the release tarball. Every row should pass or be
   # an upstream expected failure. Weekly and on demand, beside image-compare.
   oracle-target:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 20 * * 0' }}
@@ -152,6 +152,8 @@ jobs:
             -DREQUIRE_CRYPTO_OPENSSL=ON -DBUILD_DOC=OFF
           cmake --build qpdf-build --parallel
 
+      # vendor/ is the 12.4.4 corpus; naming the tag makes run.sh refuse to
+      # run if QPDF_TARGET_VERSION and vendor/UPSTREAM_TAG ever disagree.
       - name: Run the 12.4.4 corpus against qpdf 12.4.4
         env:
           QTEST_UPSTREAM: v${{ env.QPDF_TARGET_VERSION }}

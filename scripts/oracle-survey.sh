@@ -21,7 +21,7 @@
 # The upstream binaries are put on qtest-driver's -bindirs directly, with no
 # shim and no stderr normalization: the point is to observe qpdf itself.
 #
-# QTEST_UPSTREAM=<tag> runs the migration-target corpus vendor-<tag>/ instead
+# QTEST_UPSTREAM=<tag> runs another vendored corpus, vendor-<tag>/, instead
 # of vendor/ (same convention as run.sh). Running it against the same
 # release's binaries checks that corpus: every row should pass.
 

@@ -42,9 +42,10 @@ inputs:
     default: "false"
   upstream:
     description: >-
-      Which vendored qpdf corpus to run: empty for the pinned one in vendor/
-      (vendor/UPSTREAM_TAG), or a migration-target tag such as v12.4.4 for
-      vendor-<tag>/. See docs/upstream-migration.md.
+      Which vendored qpdf corpus to run: empty (or v12.4.4) for the pinned
+      one in vendor/ (vendor/UPSTREAM_TAG), or another vendored tag such as
+      v11.9.0, the former oracle, for vendor-<tag>/. See
+      docs/upstream-migration.md.
     required: false
     default: ""
   memory-limit-mb:

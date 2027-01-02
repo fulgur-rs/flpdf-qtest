@@ -115,11 +115,10 @@
 #   QTEST_UPSTREAM Which vendored qpdf corpus to run. Unset, or the tag in
 #                  vendor/UPSTREAM_TAG, runs vendor/ and judges it against
 #                  allowlist.txt and parity/qtest-<ver>.jsonl. Any other tag
-#                  (e.g. v12.4.4, the migration target) runs vendor-<tag>/
+#                  (e.g. v11.9.0, the former oracle) runs vendor-<tag>/
 #                  and judges it against parity/qtest-<ver>.jsonl only:
-#                  allowlist.txt names rows of the pinned corpus. A target
-#                  corpus requires QTEST_FULL=1 and rejects QTEST_SUPERSEDED,
-#                  which only describes the pinned ledger.
+#                  allowlist.txt names rows of the pinned corpus. Such a
+#                  corpus requires QTEST_FULL=1 and rejects QTEST_SUPERSEDED.
 #   QTEST_MEMORY_LIMIT_MB
 #                  Optional cap, in MiB, on the virtual memory of every
 #                  process qtest-driver starts (ulimit -v). A fixture that
@@ -174,9 +173,10 @@ rm -f \
 
 # --- select the vendored corpus ----------------------------------------------
 #
-# vendor/ is the corpus the parity ledger is pinned to; a migration target is
-# vendored beside it as vendor-<tag>/. Both carry their own qtest driver, so a
-# run never mixes one release's driver with another's .test files.
+# vendor/ is the pinned oracle corpus; any other release (the former oracle,
+# or a migration target) is vendored beside it as vendor-<tag>/. Each carries
+# its own qtest driver, so a run never mixes one release's driver with
+# another's .test files.
 pinned_tag="$(tr -d '[:space:]' < "${repo_root}/vendor/UPSTREAM_TAG")"
 upstream_tag="${QTEST_UPSTREAM:-${pinned_tag}}"
 if [[ ! "${upstream_tag}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then

@@ -37,9 +37,9 @@ flpdf-qtest/
 │   ├── zlib-flate-qtest/      # zlib-flate helper suite, zf.test (Apache 2.0)
 │   ├── compare-for-test-qtest/ # qpdf-test-compare suite, compare.test (Apache 2.0)
 │   ├── completions/           # qpdf's shell completions (read by 12.4's completion.test)
-│   └── UPSTREAM_TAG           # which qpdf release vendor/ corresponds to
-├── vendor-v12.4.4/            # the migration-target corpus, same layout
-│                              #   (QTEST_UPSTREAM=v12.4.4; docs/upstream-migration.md)
+│   └── UPSTREAM_TAG           # which qpdf release vendor/ corresponds to (v12.4.4)
+├── vendor-v11.9.0/            # the former oracle corpus, same layout, kept for
+│                              #   reference (QTEST_UPSTREAM=v11.9.0; docs/upstream-migration.md)
 ├── scripts/
 │   └── vendor-sync.sh         # re-vendor at a given qpdf tag
 ├── LICENSE.md                 # our own work: MIT OR Apache-2.0
@@ -120,7 +120,7 @@ QTEST_FULL=1 \
 
 The qtest corpus includes strict file comparisons of re-filtered streams.
 `qpdf-zlib-compat` selects the classic libz backend used by the pinned qpdf
-11.9.0 oracle; ordinary flpdf production builds remain on the default
+12.4.4 oracle; ordinary flpdf production builds remain on the default
 pure-Rust backend.
 
 A full run leaves `harness.log`, `qtest-results.xml`, and `TEST-qtest.xml` in
@@ -136,9 +136,10 @@ Useful env knobs:
   with `QTEST_VERIFY=0` and `scripts/image-compare-report.py` instead of the
   parity manifest. CI runs it weekly and on demand in the optional
   `image-compare` job.
-- `QTEST_UPSTREAM=v12.4.4` — run the migration-target corpus in
-  `vendor-v12.4.4/` and judge it against `parity/qtest-12.4.4.jsonl` only.
-  Requires `QTEST_FULL=1`. See
+- `QTEST_UPSTREAM=v11.9.0` — run the former oracle corpus in
+  `vendor-v11.9.0/` and judge it against `parity/qtest-11.9.0.jsonl` only.
+  Requires `QTEST_FULL=1`. Unset, or the tag in `vendor/UPSTREAM_TAG`, runs
+  the pinned corpus in `vendor/`. See
   [`docs/upstream-migration.md`](./docs/upstream-migration.md).
 - `QTEST_MEMORY_LIMIT_MB=4096` — cap the virtual memory of every process
   the corpus starts (`ulimit -v`), so a fixture that makes a binary reserve
@@ -181,7 +182,7 @@ own toolchain pin and cargo cache.
 
 ### Why a baseline and not the parity ledger
 
-`parity/qtest-11.9.0.jsonl` is this repository's data. It records a `failing`
+`parity/qtest-12.4.4.jsonl` is this repository's data. It records a `failing`
 row as an error once the run passes it, because for this repository that means
 the ledger is stale — but for a consumer it means their change fixed
 something. It also moves constantly: promotions are most of this repository's
@@ -226,7 +227,8 @@ A first baseline comes from a run with no `baseline` input.
 
 ## Parity ledger maintenance
 
-`parity/qtest-11.9.0.jsonl` is this repository's explicit parity ledger. This
+`parity/qtest-12.4.4.jsonl` is this repository's explicit parity ledger for
+the pinned corpus (`parity/qtest-11.9.0.jsonl` is the former oracle's). This
 checked-in ledger is owned by `flpdf-qtest` because it consumes the harness's
 same-run qtest artifacts and owns the CI validation boundary. The `flpdf`
 repository owns the implementation work those rows reference.
@@ -287,7 +289,7 @@ After a full run, validate the paired artifacts and ledger explicitly:
 ```bash
 python3 scripts/verify-parity-manifest.py \
   survey/latest/harness.log survey/latest/qtest-results.xml \
-  parity/qtest-11.9.0.jsonl
+  parity/qtest-12.4.4.jsonl
 ```
 
 `scripts/run.sh` already runs this validator after the allowlist verifier, so
@@ -315,7 +317,7 @@ choose work; record the resulting full-run measurements with the update.
 ## Re-vendoring
 
 ```bash
-scripts/vendor-sync.sh v11.9.0
+scripts/vendor-sync.sh v12.4.4
 git add vendor && git commit -m "vendor: sync qpdf vXX.Y.Z"
 ```
 
